@@ -1,0 +1,305 @@
+﻿@page
+@model TransportApp.Web.Pages.IndexModel
+@{
+    ViewData["Title"] = Model.IsAuthenticated ? "Panou de Control" : "Acasă";
+}
+
+@if (!Model.IsAuthenticated)
+{
+    <div class="relative overflow-hidden bg-gradient-to-b from-white to-purple-50/30 rounded-3xl shadow-2xl border border-gray-100 mt-4 mb-20">
+        <div class="absolute top-0 right-0 -mr-20 -mt-20 w-[40rem] h-[40rem] rounded-full bg-purple-100 blur-3xl opacity-50"></div>
+        <div class="absolute bottom-0 left-0 -ml-20 -mb-20 w-[30rem] h-[30rem] rounded-full bg-pink-100 blur-3xl opacity-50"></div>
+
+        <div class="relative z-10 px-8 py-20 lg:px-16 lg:py-24 max-w-5xl mx-auto text-center">
+
+            <img src="/images/logo-complet.jpeg" alt="Logo VeloBill" class="h-32 md:h-40 mx-auto mb-8 mix-blend-multiply drop-shadow-sm transition-transform hover:scale-105" />
+
+            <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight text-velodark mb-6 leading-tight">
+                Facturare modernă pentru <br />
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-velodark to-velomain">afacerea ta de transport</span>
+            </h1>
+            <p class="text-lg md:text-xl text-gray-600 mb-10 max-w-2xl mx-auto font-medium">
+                VeloBill te ajută să emiți facturi, să calculezi automat rutele și să te conformezi standardelor e-Factura în doar câteva click-uri. Simplu, rapid și elegant.
+            </p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a asp-page="/Register" class="px-8 py-4 bg-gradient-to-r from-velodark to-velomain text-white font-extrabold rounded-xl shadow-lg hover:shadow-xl hover:opacity-90 transition-all transform hover:-translate-y-1 text-lg">
+                    Începe Gratuit Acum
+                </a>
+                <a asp-page="/Login" class="px-8 py-4 bg-white border-2 border-velolight text-velodark font-extrabold rounded-xl hover:bg-velolight/50 transition-all text-lg shadow-sm">
+                    Autentificare
+                </a>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 px-8 pb-24 lg:px-16 max-w-6xl mx-auto relative z-10">
+            <div class="bg-white/80 backdrop-blur-md p-8 rounded-2xl shadow-sm border border-white hover:border-velolight hover:shadow-xl transition-all transform hover:-translate-y-1 group text-center">
+                <div class="w-16 h-16 mx-auto bg-purple-50 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform">🇷🇴</div>
+                <h3 class="text-xl font-bold text-velodark mb-3">Conform cu e-Factura</h3>
+                <p class="text-gray-500 font-medium">Generează automat fișiere XML perfecte, complet valide pentru sistemul SPV ANAF.</p>
+            </div>
+
+            <div class="bg-white/80 backdrop-blur-md p-8 rounded-2xl shadow-sm border border-white hover:border-velolight hover:shadow-xl transition-all transform hover:-translate-y-1 group text-center">
+                <div class="w-16 h-16 mx-auto bg-purple-50 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform">🚚</div>
+                <h3 class="text-xl font-bold text-velodark mb-3">Rute Automatizate</h3>
+                <p class="text-gray-500 font-medium">Introdu destinațiile, iar aplicația va calcula automat distanța și tariful aplicabil.</p>
+            </div>
+
+            <div class="bg-white/80 backdrop-blur-md p-8 rounded-2xl shadow-sm border border-white hover:border-velolight hover:shadow-xl transition-all transform hover:-translate-y-1 group text-center">
+                <div class="w-16 h-16 mx-auto bg-purple-50 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform">📊</div>
+                <h3 class="text-xl font-bold text-velodark mb-3">Grafice & Statistici</h3>
+                <p class="text-gray-500 font-medium">Obține un panou de control vizual puternic unde poți urmări ușor creșterea veniturilor.</p>
+            </div>
+        </div>
+    </div>
+}
+else if (!Model.HasWorkspaceSelected)
+{
+    <div class="flex flex-col items-center justify-center py-24 mt-10 bg-white rounded-3xl shadow-xl border" style="border-color: #e8bef0;">
+        <img src="/images/velobill-logo.jpeg" alt="VeloBill" class="h-40 mb-6 mix-blend-multiply opacity-90" />
+
+        <h2 class="text-4xl font-extrabold text-velodark mb-4 tracking-tight">Bun venit!</h2>
+        <p class="text-lg text-gray-500 max-w-lg text-center mb-8 font-medium">
+            Pentru a vizualiza statisticile și a începe facturarea, te rugăm să selectezi un Spațiu de Lucru (companie) din meniul de sus.
+        </p>
+        <a asp-page="/Companies/Index" class="bg-velomain hover:bg-velodark text-white font-bold py-3 px-8 rounded-xl shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5">
+            Gestionează Companii
+        </a>
+    </div>
+}
+else
+{
+    <div class="mt-6 mb-6 flex flex-col md:flex-row md:justify-between md:items-end gap-4">
+        <div class="flex items-center gap-6">
+            <h1 class="text-3xl font-extrabold text-velodark tracking-tight">Panou Financiar</h1>
+            <p class="text-gray-500 font-medium mt-1">Analiză avansată a veniturilor și a taxelor pentru spațiul tău de lucru.</p>
+        </div>
+        <div class="flex gap-3">
+            <a asp-page="/Clients/Create" class="px-5 py-2.5 bg-white border-2 border-velolight text-velodark font-bold rounded-xl hover:bg-velolight transition-colors shadow-sm whitespace-nowrap">
+                + Client Nou
+            </a>
+            <a asp-page="/Invoices/CreateSelection" class="px-5 py-2.5 bg-velomain text-white font-bold rounded-xl hover:bg-velodark transition-colors shadow-md transform hover:-translate-y-0.5 whitespace-nowrap">
+                + Factură Nouă
+            </a>
+        </div>
+    </div>
+
+    <div class="flex items-center justify-between bg-white rounded-2xl shadow-sm border p-3 mb-8" style="border-color: #e8bef0;">
+        <a href="?month=@Model.PrevMonthUrl" class="px-4 py-2 hover:bg-purple-50 text-velomain font-bold rounded-xl transition-colors flex items-center gap-2">
+            <span>&larr;</span> Luna Anterioră
+        </a>
+        <div class="text-xl font-extrabold text-velodark uppercase tracking-widest bg-purple-50 px-6 py-2 rounded-xl border border-purple-100">
+            @Model.CurrentMonthDisplay
+        </div>
+        <a href="?month=@Model.NextMonthUrl" class="px-4 py-2 hover:bg-purple-50 text-velomain font-bold rounded-xl transition-colors flex items-center gap-2 @(!Model.CanGoNextMonth ? "pointer-events-none opacity-30" : "")">
+            Luna Următoare <span>&rarr;</span>
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
+
+        <div class="bg-white rounded-2xl p-6 border-l-4 shadow-sm hover:shadow-md transition-shadow lg:col-span-1 flex flex-col justify-between" style="border-color: #ce31ed;">
+            <div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Cifră Afaceri Netă (Lună)</p>
+                        <h3 class="text-3xl font-extrabold text-velodark">@Model.NetTurnoverMonthRON.ToString("N2")</h3>
+                        <p class="text-xs font-bold text-gray-400 mt-1">RON</p>
+                    </div>
+                    <div class="p-3 bg-purple-50 rounded-xl text-velomain text-xl border border-purple-100">💼</div>
+                </div>
+            </div>
+            <div class="mt-5 pt-4 border-t border-gray-100 flex justify-between items-center text-[13px]">
+                <span class="text-gray-500 font-medium">TVA: <strong class="text-velodark">@Model.TotalVatMonthRON.ToString("N2")</strong></span>
+                <span class="text-gray-500 font-medium bg-gray-50 px-2 py-1 rounded">Brut: <strong class="text-velodark">@Model.GrossTotalMonthRON.ToString("N2")</strong></span>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 border-l-4 shadow-sm hover:shadow-md transition-shadow lg:col-span-1 flex flex-col justify-between" style="border-color: #6f1880;">
+            <div>
+                <div class="flex justify-between items-start">
+                    <div class="w-full">
+                        <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Cifră Afaceri Netă (An)</p>
+                        <h3 class="text-3xl font-extrabold text-velodark truncate" title="@Model.NetTurnoverYearRON.ToString("N2")">@Model.NetTurnoverYearRON.ToString("N2")</h3>
+                        <p class="text-xs font-bold text-gray-400 mt-1">RON</p>
+                    </div>
+                    <div class="p-3 bg-purple-50 rounded-xl text-velodark text-xl border border-purple-100">📈</div>
+                </div>
+            </div>
+            <div class="mt-5 pt-4 border-t border-gray-100 flex justify-between items-center text-[13px]">
+                <span class="text-gray-500 font-medium">TVA: <strong class="text-velodark">@Model.TotalVatYearRON.ToString("N2")</strong></span>
+                <span class="text-gray-500 font-medium bg-gray-50 px-2 py-1 rounded">Brut: <strong class="text-velodark">@Model.GrossTotalYearRON.ToString("N2")</strong></span>
+            </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-velodark to-velomain rounded-2xl p-6 shadow-md text-white lg:col-span-1 relative overflow-hidden flex flex-col justify-between">
+            <div class="relative z-10 h-full flex flex-col">
+                <p class="text-[11px] font-bold text-velolight uppercase tracking-widest mb-3 border-b border-white/20 pb-2">Valute Originale (Lună)</p>
+                <div class="flex-1 flex flex-col justify-center gap-2">
+                    @if (!Model.OriginalCurrencyBreakdown.Any())
+                    {
+                        <p class="text-sm font-light italic opacity-80">Nu s-au emis facturi luna aceasta.</p>
+                    }
+                    else
+                    {
+                        foreach (var kvp in Model.OriginalCurrencyBreakdown)
+                        {
+                            <div class="flex justify-between items-center">
+                                <span class="font-extrabold text-lg">@kvp.Value.ToString("N2")</span>
+                                <span class="text-sm font-bold bg-white/20 px-2 py-0.5 rounded text-white">@kvp.Key</span>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+            <div class="absolute -bottom-4 -right-4 text-7xl opacity-10 transform rotate-12">🌍</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 border-l-4 shadow-sm hover:shadow-md transition-shadow lg:col-span-1 flex flex-col justify-between" style="border-color: #e8bef0;">
+            <div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Top Client (An)</p>
+                        <h3 class="text-xl font-extrabold text-velodark truncate max-w-[160px]" title="@Model.TopClientName">@Model.TopClientName</h3>
+                    </div>
+                    <div class="p-3 bg-purple-50 rounded-xl text-velomain text-xl border border-purple-100">🏆</div>
+                </div>
+            </div>
+            <div class="mt-5 pt-4 border-t border-gray-100 flex flex-col gap-1 text-[13px]">
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-500 font-medium">Valoare Netă:</span>
+                    <span class="text-velodark font-bold bg-purple-50 px-2 py-1 rounded">@Model.TopClientNetRON.ToString("N2") RON</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col mb-8">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-lg font-bold text-velodark">Evoluție Venituri Net (RON)</h3>
+            <span class="text-xs font-bold text-gray-400 uppercase bg-gray-100 px-3 py-1 rounded-lg">Ultimele 6 luni</span>
+        </div>
+        <div class="flex-1 relative w-full h-full min-h-[350px]">
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-10">
+        <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+            <h3 class="text-lg font-bold text-velodark">Facturi Recente</h3>
+            <a asp-page="/Invoices/Index" class="text-sm font-bold text-velomain hover:text-velodark transition-colors">Vezi tot istoricul &rarr;</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-white border-b border-gray-100">
+                        <th class="py-3 px-6 font-bold text-xs uppercase text-gray-400">Număr Factură</th>
+                        <th class="py-3 px-6 font-bold text-xs uppercase text-gray-400">Client</th>
+                        <th class="py-3 px-6 font-bold text-xs uppercase text-gray-400">Data Emiterii</th>
+                        <th class="py-3 px-6 font-bold text-xs uppercase text-gray-400 text-right">Val. Netă</th>
+                        <th class="py-3 px-6 font-bold text-xs uppercase text-gray-400 text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50">
+                    @if (!Model.RecentInvoices.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="py-10 text-center text-gray-400 font-medium">Nu există facturi recente. Creează prima factură!</td>
+                        </tr>
+                    }
+                    @foreach (var invoice in Model.RecentInvoices)
+                    {
+                        <tr class="hover:bg-purple-50/50 transition-colors">
+                            <td class="py-4 px-6 font-bold text-velodark">@invoice.Series @invoice.Number.ToString("D4")</td>
+                            <td class="py-4 px-6 text-gray-700 font-medium">@(invoice.Client?.Name ?? "Client necunoscut")</td>
+                            <td class="py-4 px-6 text-gray-500">@invoice.IssueDate.ToString("dd MMM yyyy")</td>
+                            <td class="py-4 px-6 text-right">
+                                <span class="font-extrabold text-velodark">@invoice.TotalNetAmount.ToString("N2")</span>
+                                <span class="text-xs text-gray-400 font-bold">@invoice.Currency</span>
+                                @if (invoice.Currency != "RON")
+                                {
+                                    <div class="text-[10px] text-gray-400 mt-0.5">~ @invoice.NetTotalInRON.ToString("N2") RON</div>
+                                }
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                @{
+                                    string st = invoice.Status?.ToLower() ?? "";
+                                    string badgeClass = "bg-gray-100 text-gray-600 border-gray-200";
+
+                                    if (st == "draft" || st == "ciornă") badgeClass = "bg-gray-100 text-gray-600 border-gray-200";
+                                    else if (st == "issued" || st == "emisă") badgeClass = "bg-green-100 text-green-700 border-green-200";
+                                    else if (st.Contains("printed") || st.Contains("exported") || st.Contains("printată") || st.Contains("exportată")) badgeClass = "bg-purple-100 text-purple-700 border-purple-200";
+                                    else if (st == "canceled" || st == "anulată") badgeClass = "bg-red-100 text-red-700 border-red-200";
+                                }
+                                <span class="px-3 py-1 rounded-full text-[11px] font-bold border @badgeClass uppercase tracking-wide">
+                                    @invoice.Status
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @section Scripts {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const ctx = document.getElementById('revenueChart');
+                if (ctx) {
+                    new Chart(ctx.getContext('2d'), {
+                        type: 'line',
+                        data: {
+                            labels: @Json.Serialize(Model.ChartLabels),
+                            datasets: [{
+                                label: 'Venit Net (RON)',
+                                data: @Json.Serialize(Model.ChartData),
+                                borderColor: '#ce31ed',
+                                backgroundColor: 'rgba(206, 49, 237, 0.1)',
+                                borderWidth: 3,
+                                pointBackgroundColor: '#6f1880',
+                                pointBorderColor: '#ffffff',
+                                pointBorderWidth: 2,
+                                pointRadius: 6,
+                                pointHoverRadius: 8,
+                                fill: true,
+                                tension: 0.4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: '#6f1880',
+                                    titleFont: { size: 14 },
+                                    bodyFont: { size: 14, weight: 'bold' },
+                                    padding: 12,
+                                    callbacks: {
+                                        label: function(context) {
+                                            let value = context.raw || 0;
+                                            return value.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' RON (Net)';
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    grid: { color: '#f3f4f6', drawBorder: false, borderDash: [5, 5] },
+                                    ticks: { color: '#9ca3af', font: { weight: 'bold' } }
+                                },
+                                x: {
+                                    grid: { display: false, drawBorder: false },
+                                    ticks: { color: '#6b7280', font: { weight: 'bold' } }
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+        </script>
+    }
+}

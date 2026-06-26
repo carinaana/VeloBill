@@ -1,0 +1,246 @@
+﻿@page
+@model TransportApp.Web.Pages.Settings.IndexModel
+@{
+    ViewData["Title"] = "Setări Spațiu de Lucru (Nomenclator)";
+}
+
+<div class="max-w-6xl mx-auto mt-10 mb-20">
+    <div class="mb-8">
+        <h2 class="text-3xl font-extrabold tracking-tight" style="color: #6f1880;">Setări Spațiu de Lucru</h2>
+        <p class="text-gray-500 mt-1">Gestionează seriile de facturare, tarifele automatizate și cataloagele.</p>
+    </div>
+
+    @if (!Model.HasWorkspaceSelected)
+    {
+        <div class="text-center py-20 bg-white rounded-2xl shadow-xl border mt-8" style="border-color: #e8bef0;">
+            <div class="text-6xl mb-4">⚙️</div>
+            <h3 class="text-2xl font-bold" style="color: #6f1880;">Niciun Spațiu de Lucru Selectat</h3>
+            <p class="text-gray-500 mt-2 text-lg">Te rugăm să selectezi o companie din meniul de sus pentru a configura nomenclatorul și setările acesteia.</p>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+        {
+            <div class="mb-6 p-4 rounded-xl text-white font-bold shadow-md bg-green-500">
+                ✅ @Model.SuccessMessage
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="mb-6 p-4 rounded-xl text-white font-bold shadow-md" style="background-color: #ce31ed;">
+                ⚠ Eroare: @Model.ErrorMessage
+            </div>
+        }
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-1 space-y-8">
+
+                <div class="bg-white rounded-2xl shadow-xl border overflow-hidden" style="border-color: #e8bef0;">
+                    <div class="p-6 text-white" style="background-color: #6f1880;">
+                        <h3 class="text-xl font-bold">Tarife Rute Automatizate</h3>
+                    </div>
+
+                    <div class="p-0 border-b" style="border-color: #e8bef0;">
+                        @if (!Model.ActiveTariffs.Any())
+                        {
+                            <div class="p-6 text-center text-gray-500 text-sm">Nu există tarife definite.</div>
+                        }
+                        else
+                        {
+                            <table class="w-full text-left">
+                                <tbody class="divide-y divide-gray-100">
+                                    @foreach (var tariff in Model.ActiveTariffs)
+                                    {
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="py-3 px-6 font-bold text-gray-800">@tariff.Currency</td>
+                                            <td class="py-3 px-4 font-bold" style="color: #ce31ed;">@tariff.PricePerKm.ToString("0.00") / km</td>
+                                            <td class="py-3 px-4 text-right">
+                                                @if (Model.ActiveRole == "Owner")
+                                                {
+                                                    <form method="post" asp-page-handler="DeleteTariff" asp-route-id="@tariff.Id" class="inline m-0 p-0">
+                                                        <button type="submit" onclick="confirmAction(event, 'Ștergi tariful?', 'Acest tarif va fi șters definitiv.', 'Da, șterge', 'danger')" class="text-red-400 hover:text-red-600 transition-transform hover:scale-110 text-lg" title="Șterge Tarif">
+                                                            🗑️
+                                                        </button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <span title="Doar Ownerul poate șterge tarife" class="text-gray-300 cursor-not-allowed text-lg">🔒</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+
+                    @if (Model.ActiveRole == "Owner")
+                    {
+                        <form method="post" asp-page-handler="AddTariff" class="p-6 bg-gray-50">
+                            <h4 class="font-bold text-gray-700 mb-4 text-sm uppercase">Adaugă sau Actualizează Tarif</h4>
+                            <div class="flex flex-col gap-4">
+                                <div class="flex gap-2">
+                                    <div class="w-1/3">
+                                        <label class="block text-xs font-bold mb-1 text-gray-500">Valută</label>
+                                        <select asp-for="NewTariff.Currency" class="w-full px-3 py-2.5 rounded-xl border focus:ring-2 outline-none font-bold focus:ring-[#ce31ed]" style="border-color: #e8bef0;">
+                                            <option value="RON">RON</option>
+                                            <option value="EUR">EUR</option>
+                                            <option value="USD">USD</option>
+                                            <option value="GBP">GBP</option>
+                                            <option value="HUF">HUF</option>
+                                        </select>
+                                    </div>
+                                    <div class="w-2/3">
+                                        <label class="block text-xs font-bold mb-1 text-gray-500">Preț / Km</label>
+                                        <input asp-for="NewTariff.PricePerKm" type="number" step="0.0001" required placeholder="ex. 1.20" class="w-full px-3 py-2.5 rounded-xl border focus:ring-2 outline-none font-bold text-right focus:ring-[#ce31ed]" style="border-color: #e8bef0;" />
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full text-white font-bold py-2.5 px-6 rounded-xl shadow-md hover:shadow-lg transition-all" style="background-color: #ce31ed;">
+                                    Salvează Tarif
+                                </button>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="p-6 bg-gray-50 flex items-center gap-3 text-sm text-gray-500 font-bold border-t border-gray-100">
+                            <span class="text-lg">🔒</span> Nu ai permisiunea de a adăuga tarife. (Doar Owner)
+                        </div>
+                    }
+                </div>
+
+                <a asp-page="./Services" class="block bg-white rounded-2xl shadow-sm hover:shadow-xl border p-6 transition-all group" style="border-color: #e8bef0;">
+                    <h3 class="text-lg font-bold group-hover:text-purple-600 transition-colors" style="color: #6f1880;">Catalog Servicii & Taxe &rarr;</h3>
+                    <p class="text-sm text-gray-500 mt-1">Gestionează articolele cu preț fix.</p>
+                </a>
+            </div>
+
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-2xl shadow-xl border overflow-hidden" style="border-color: #e8bef0;">
+                    <div class="p-6 text-white" style="background-color: #6f1880;">
+                        <h3 class="text-xl font-bold">Gestionare Serii Facturare</h3>
+                    </div>
+
+                    @if (Model.ActiveRole == "Owner")
+                    {
+                        <form method="get" class="px-6 py-3 bg-gray-50 border-b flex items-center justify-end" style="border-color: #e8bef0;">
+                            <label class="flex items-center gap-2 cursor-pointer text-sm font-bold text-gray-600">
+                                <input type="checkbox" asp-for="ShowInactiveSeries" onchange="this.form.submit()" class="w-5 h-5 rounded text-purple-600 focus:ring-purple-500" />
+                                Arată și seriile inactive
+                            </label>
+                        </form>
+                    }
+
+                    <div class="p-0 overflow-x-auto border-b" style="border-color: #e8bef0;">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b" style="border-color: #e8bef0;">
+                                    <th class="py-4 px-6 font-bold text-sm uppercase text-gray-500">Serie</th>
+                                    <th class="py-4 px-4 font-bold text-sm uppercase text-gray-500">Interval</th>
+                                    <th class="py-4 px-4 font-bold text-sm uppercase text-gray-500 text-center">Curent</th>
+                                    <th class="py-4 px-6 font-bold text-sm uppercase text-gray-500 text-right">Stare</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                @if (!Model.ActiveSeries.Any())
+                                {
+                                    <tr>
+                                        <td colspan="4" class="py-8 text-center text-gray-500 font-medium">Nu există serii definite.</td>
+                                    </tr>
+                                }
+                                @foreach (var series in Model.ActiveSeries)
+                                {
+                                    <tr class="hover:bg-gray-50 @(series.IsActive ? "" : "opacity-50 bg-gray-50")">
+                                        <td class="py-4 px-6 font-bold uppercase" style="color: #6f1880;">@series.Prefix</td>
+                                        <td class="py-4 px-4 text-gray-600">@series.StartNumber - @series.EndNumber</td>
+                                        <td class="py-4 px-4 text-center">
+                                            <span class="px-3 py-1 bg-gray-100 rounded-lg font-bold text-gray-800 border" style="border-color: #e8bef0;">
+                                                @(series.CurrentNumber < series.StartNumber ? "Ciornă" : series.CurrentNumber.ToString())
+                                            </span>
+                                        </td>
+                                        <td class="py-4 px-6 text-right">
+                                            <div class="flex justify-end items-center gap-3">
+                                                @if (!series.IsActive)
+                                                {
+                                                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-gray-300 text-gray-700">Inactivă</span>
+                                                    @if (Model.ActiveRole == "Owner")
+                                                    {
+                                                        <form method="post" asp-page-handler="ReactivateSeries" asp-route-id="@series.Id" class="inline m-0 p-0">
+                                                            <input type="hidden" name="ShowInactiveSeries" value="@(Model.ShowInactiveSeries ? "true" : "false")" />
+                                                            <button type="submit" class="text-green-500 hover:text-green-700 transition-transform hover:scale-110 text-lg" title="Reactivează seria">
+                                                                ♻️
+                                                            </button>
+                                                        </form>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    @if (series.IsDefault)
+                                                    {
+                                                        <span class="px-3 py-1 rounded-full text-xs font-bold text-white shadow-sm" style="background-color: #ce31ed;">Implicit</span>
+                                                    }
+                                                    @if (Model.ActiveRole == "Owner")
+                                                    {
+                                                        <form method="post" asp-page-handler="DeleteSeries" asp-route-id="@series.Id" class="inline m-0 p-0">
+                                                            <input type="hidden" name="ShowInactiveSeries" value="@(Model.ShowInactiveSeries ? "true" : "false")" />
+                                                            <button type="submit" onclick="confirmAction(event, 'Ștergi seria?', 'Dacă seria are facturi emise, va fi doar dezactivată; altfel va fi ștearsă definitiv.', 'Da, continuă', 'danger')" class="text-red-400 hover:text-red-600 transition-transform hover:scale-110 text-lg" title="Șterge sau Dezactivează">
+                                                                🗑️
+                                                            </button>
+                                                        </form>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span title="Doar Ownerul poate gestiona serii" class="text-gray-300 cursor-not-allowed text-lg">🔒</span>
+                                                    }
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (Model.ActiveRole == "Owner")
+                    {
+                        <form method="post" asp-page-handler="AddSeries" class="p-8 bg-gray-50">
+                            <h4 class="font-bold text-gray-700 mb-4 uppercase text-sm">Adaugă Serie Nouă</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                                <div>
+                                    <label asp-for="NewSeries.Prefix" class="block text-xs font-bold mb-1 text-gray-500">PREFIX *</label>
+                                    <input asp-for="NewSeries.Prefix" placeholder="FVL" required class="w-full px-4 py-2.5 rounded-xl border focus:ring-2 outline-none font-bold uppercase focus:ring-[#ce31ed]" style="border-color: #e8bef0;" />
+                                </div>
+                                <div>
+                                    <label asp-for="NewSeries.StartNumber" class="block text-xs font-bold mb-1 text-gray-500">START *</label>
+                                    <input asp-for="NewSeries.StartNumber" type="number" required class="w-full px-4 py-2.5 rounded-xl border focus:ring-2 outline-none font-bold focus:ring-[#ce31ed]" style="border-color: #e8bef0;" />
+                                </div>
+                                <div>
+                                    <label asp-for="NewSeries.EndNumber" class="block text-xs font-bold mb-1 text-gray-500">END *</label>
+                                    <input asp-for="NewSeries.EndNumber" type="number" required class="w-full px-4 py-2.5 rounded-xl border focus:ring-2 outline-none font-bold focus:ring-[#ce31ed]" style="border-color: #e8bef0;" />
+                                </div>
+                                <div class="flex flex-col gap-2">
+                                    <label class="flex items-center gap-2 cursor-pointer mt-2">
+                                        <input type="checkbox" asp-for="NewSeries.IsDefault" class="w-5 h-5 rounded text-purple-600 focus:ring-purple-500" />
+                                        <span class="text-sm font-bold text-gray-700">Implicit</span>
+                                    </label>
+                                    <button type="submit" class="w-full text-white font-bold py-2.5 px-4 rounded-xl shadow-md hover:shadow-lg transition-all border-none" style="background-color: #6f1880;">
+                                        + Adaugă Serie
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="p-8 bg-gray-50 flex items-center gap-3 text-sm text-gray-500 font-bold border-t border-gray-100">
+                            <span class="text-lg">🔒</span> Nu ai permisiunea de a adăuga serii noi. (Doar Owner)
+                        </div>
+                    }
+                </div>
+            </div>
+
+        </div>
+    }
+</div>

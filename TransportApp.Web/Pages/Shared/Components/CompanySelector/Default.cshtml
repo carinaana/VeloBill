@@ -1,0 +1,65 @@
+﻿@model TransportApp.Web.ViewComponents.CompanySelectorViewModel
+
+<div class="flex items-center gap-5">
+
+    <form method="post" action="/SetActiveCompany" class="m-0 flex items-center">
+        <input type="hidden" name="returnUrl" value="/" />
+
+        <div class="flex items-stretch h-10 shadow-sm rounded-xl border border-velomain transition-all hover:shadow-md bg-white focus-within:ring-2 focus-within:ring-velolight">
+
+            <div class="flex items-center px-4 font-bold text-[13px] uppercase tracking-wide text-white rounded-l-lg bg-velomain">
+                Spațiu de Lucru
+            </div>
+
+            <div class="relative flex items-center">
+                <select name="companyId" onchange="this.form.submit()"
+                        class="h-full pl-4 pr-10 appearance-none bg-transparent text-sm font-bold outline-none rounded-r-lg cursor-pointer transition-colors text-velodark"
+                        style="min-width: 180px;">
+
+                    <option value="0" class="text-gray-400 italic">-- Selectează Companie --</option>
+
+                    @foreach (var company in Model.Companies)
+                    {
+                        if (company.Id == Model.ActiveCompanyId)
+                        {
+                            <option value="@company.Id" selected>@company.Name</option>
+                        }
+                        else
+                        {
+                            <option value="@company.Id">@company.Name</option>
+                        }
+                    }
+                </select>
+
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-velomain">
+                    <svg class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="relative group">
+        <button class="flex items-center gap-2 text-velodark font-bold px-3 py-2 rounded-lg hover:bg-velolight transition-colors">
+            <span>⚙️ Contul Meu</span>
+        </button>
+
+        <div class="absolute right-0 mt-1 w-64 bg-white rounded-xl shadow-xl border-t-4 border-velomain opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+            <div class="p-4 bg-velobg rounded-t-lg border-b border-gray-100">
+                <span class="block text-xs text-gray-500 font-semibold uppercase tracking-wider mb-1">Autentificat ca</span>
+                <strong class="block text-velodark truncate">@Model.UserEmail</strong>
+                <span class="inline-block mt-2 px-2 py-1 bg-velolight text-velodark text-xs font-bold rounded border border-velomain">
+                    Rol: @Model.ActiveRole
+                </span>
+            </div>
+            <div class="py-2">
+                <a asp-page="/Profile/Index" class="block px-4 py-2.5 text-sm text-gray-700 hover:bg-velolight hover:text-velodark font-bold transition-colors">👤 Detalii Profil</a>
+                <a asp-page="/Companies/Index" class="block px-4 py-2.5 text-sm text-gray-700 hover:bg-velolight hover:text-velodark font-bold transition-colors">🏢 Gestiune Companii</a>
+            </div>
+            <div class="border-t border-gray-100 py-2">
+                <a asp-page="/Logout" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-bold transition-colors">🚪 Deconectare</a>
+            </div>
+        </div>
+    </div>
+</div>

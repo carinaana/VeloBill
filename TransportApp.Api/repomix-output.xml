@@ -1,0 +1,1723 @@
+This file is a merged representation of a subset of the codebase, containing specifically included files, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of a subset of the repository's contents that is considered the most important context.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Only files matching these patterns are included: Controllers/**/*, Program.cs, appsettings.json, *.csproj
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+appsettings.json
+Controllers/AuthController.cs
+Controllers/ClientsController.cs
+Controllers/CompaniesController.cs
+Controllers/InvoicesController.cs
+Controllers/RouteCalculatorController.cs
+Controllers/ServicesController.cs
+Controllers/SettingsController.cs
+Controllers/WeatherForecastController.cs
+Program.cs
+TransportApp.Api.csproj
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="appsettings.json">
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=TransportAppDb;Trusted_Connection=True;MultipleActiveResultSets=true"
+  },
+  "OpenRouteService": {
+    "ApiKey": "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImI3NjIwMTlmMzk3ZTRjNmI4NDUxYzkzZGEwZTdlOGVlIiwiaCI6Im11cm11cjY0In0=",
+    "BaseUrl": "https://api.openrouteservice.org"
+  },
+  "Jwt": {
+    "Key": "aceastaEsteLucrareaMeaDeLicentaSiEsteOAplicatieWebPentruFacturare0587469852361!",
+    "Issuer": "TransportAppApi",
+    "Audience": "TransportAppWeb"
+  },
+
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*"
+
+}
+</file>
+
+<file path="Controllers/AuthController.cs">
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using TransportApp.Core.Entities;
+
+namespace TransportApp.Api.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class AuthController : ControllerBase
+    {
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IConfiguration _configuration;
+
+        public AuthController(UserManager<ApplicationUser> userManager, IConfiguration configuration)
+        {
+            _userManager = userManager;
+            _configuration = configuration;
+        }
+
+        [HttpPost("register")]
+        public async Task<IActionResult> Register([FromBody] RegisterDto dto)
+        {
+            var userExists = await _userManager.FindByEmailAsync(dto.Email);
+            if (userExists != null)
+                return BadRequest("There is already a user with this email.");
+
+            var user = new ApplicationUser
+            {
+                Email = dto.Email,
+                UserName = dto.Email,
+                FirstName = dto.FirstName,
+                LastName = dto.LastName
+            };
+
+            var result = await _userManager.CreateAsync(user, dto.Password);
+
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            return Ok(new { Message = "User successfully created!" });
+        }
+
+        [HttpPost("login")]
+        public async Task<IActionResult> Login([FromBody] LoginDto dto)
+        {
+            var user = await _userManager.FindByEmailAsync(dto.Email);
+            if (user == null || !await _userManager.CheckPasswordAsync(user, dto.Password))
+                return Unauthorized("Email or password incorect.");
+
+            var userRoles = await _userManager.GetRolesAsync(user);
+
+            // 3. Creăm lista de date pentru Token
+            var authClaims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id),
+                new Claim(ClaimTypes.Email, user.Email!),
+                new Claim(ClaimTypes.GivenName, user.FirstName ?? ""), 
+                new Claim(ClaimTypes.Surname, user.LastName ?? ""),    
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            };
+
+            // 4. Adăugăm fiecare rol în Token
+            foreach (var role in userRoles)
+            {
+                authClaims.Add(new Claim(ClaimTypes.Role, role));
+            }
+
+            var jwtKey = _configuration["Jwt:Key"]!;
+            var authSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
+
+            var token = new JwtSecurityToken(
+                issuer: _configuration["Jwt:Issuer"],
+                audience: _configuration["Jwt:Audience"],
+                expires: DateTime.Now.AddHours(8),
+                claims: authClaims,
+                signingCredentials: new SigningCredentials(authSigningKey, SecurityAlgorithms.HmacSha256)
+            );
+
+            return Ok(new
+            {
+                token = new JwtSecurityTokenHandler().WriteToken(token),
+                expiration = token.ValidTo,
+                userId = user.Id
+            });
+        }
+    }
+
+    // DTO-uri pentru Auth
+    public class RegisterDto
+    {
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+
+    public class LoginDto
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+}
+</file>
+
+<file path="Controllers/ClientsController.cs">
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
+using TransportApp.Core.Entities;
+using TransportApp.Infrastructure.Data;
+
+namespace TransportApp.Api.Controllers
+{
+    [Authorize]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class ClientsController : ControllerBase
+    {
+        private readonly AppDbContext _context;
+
+        public ClientsController(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        // GET: api/Clients/company/5
+        [HttpGet("company/{companyId}")]
+        public async Task<ActionResult<IEnumerable<Client>>> GetClientsForCompany(int companyId, [FromQuery] string? search, [FromQuery] bool showInactive = false)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            // SECURITATE MAXIMĂ: Verificăm dacă userul chiar are o legătură cu această firmă
+            var hasAccess = await _context.UserCompanies
+                .AnyAsync(uc => uc.UserId == userId && uc.CompanyId == companyId);
+
+            if (!hasAccess)
+            {
+                return Forbid(); // Interzis! Nu e firma ta.
+            }
+
+            // Construim interogarea de bază: toți clienții firmei
+            var query = _context.Clients.Where(c => c.CompanyId == companyId).AsQueryable();
+
+            // Dacă NU am bifat "Arată inactivi", îi ascundem
+            if (!showInactive)
+            {
+                query = query.Where(c => c.IsActive == true);
+            }
+
+            // Dacă am scris ceva în search bar, filtrăm după nume sau CUI
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                query = query.Where(c => c.Name.Contains(search) || c.CUI.Contains(search));
+            }
+
+            // Returnăm lista, ordonată elegant: activii sus, inactivii jos, apoi alfabetic
+            var clients = await query
+                .OrderByDescending(c => c.IsActive)
+                .ThenBy(c => c.Name)
+                .ToListAsync();
+
+            return Ok(clients);
+        }
+
+        // POST: api/Clients
+        [HttpPost]
+        public async Task<ActionResult<Client>> CreateClient(ClientCreateDto dto)
+        {
+            // Verificăm dacă există compania
+            var companyExists = await _context.Companies.AnyAsync(c => c.Id == dto.CompanyId);
+            if (!companyExists) return BadRequest("Compania specificată nu există.");
+
+            var client = new Client
+            {
+                CompanyId = dto.CompanyId,
+                Name = dto.Name,
+                CUI = dto.CUI,
+                Address = dto.Address,
+                TradeRegisterNumber = dto.TradeRegisterNumber,
+                BankAccount = dto.BankAccount,
+                BankName = dto.BankName,
+                PhoneNumber = dto.PhoneNumber,
+                Email = dto.Email
+
+            };
+
+            _context.Clients.Add(client);
+            await _context.SaveChangesAsync();
+
+            return Ok(client);
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteClient(int id)
+        {
+            var client = await _context.Clients.FindAsync(id);
+            if (client == null) return NotFound();
+
+            // 1. Verificăm dacă are facturi legate de el
+            // (Presupunem că ai deja tabelul Invoices în baza de date, conform structurii tale)
+            var hasInvoices = await _context.Invoices.AnyAsync(i => i.ClientId == id);
+
+            if (hasInvoices)
+            {
+                // Returnăm Status 409 (Conflict) pentru a spune frontend-ului să afișeze warning-ul
+                return StatusCode(409, "Acest client are facturi înregistrate și nu poate fi șters definitiv. Doriți să îl marcați ca Inactiv?");
+            }
+
+            // 2. Dacă nu are facturi, îl putem șterge complet
+            _context.Clients.Remove(client);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { Message = "Client șters cu succes." });
+        }
+
+        // Metoda care doar îl ascunde (îl face inactiv)
+        [HttpPatch("{id}/deactivate")]
+        public async Task<IActionResult> DeactivateClient(int id)
+        {
+            var client = await _context.Clients.FindAsync(id);
+            if (client == null) return NotFound();
+
+            client.IsActive = false; // Îl trecem pe linie moartă
+            await _context.SaveChangesAsync();
+
+            return Ok(new { Message = "Clientul a fost marcat ca inactiv." });
+        }
+
+        [HttpPatch("{id}/activate")]
+        public async Task<IActionResult> ActivateClient(int id)
+        {
+            var client = await _context.Clients.FindAsync(id);
+            if (client == null) return NotFound();
+
+            client.IsActive = true;
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Client>> GetClient(int id)
+        {
+            var client = await _context.Clients.FindAsync(id);
+
+            // Verificăm dacă există și dacă este activ
+            if (client == null || !client.IsActive)
+            {
+                return NotFound();
+            }
+
+            return Ok(client);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateClient(int id, [FromBody] UpdateClientDto dto)
+        {
+            // 1. Verificăm dacă ID-ul din link se potrivește cu cel din formular
+            if (id != dto.Id) return BadRequest("ID mismatch.");
+
+            // 2. Căutăm clientul existent în baza de date
+            var client = await _context.Clients.FindAsync(id);
+            if (client == null || !client.IsActive) return NotFound();
+
+            // 3. Suprascriem datele vechi cu cele noi
+            client.Name = dto.Name;
+            client.CUI = dto.CUI;
+            client.Address = dto.Address;
+            client.TradeRegisterNumber = dto.TradeRegisterNumber;
+            client.BankAccount = dto.BankAccount;
+            client.BankName = dto.BankName;
+            client.PhoneNumber = dto.PhoneNumber;
+            client.Email = dto.Email;
+
+            // Nu modificăm CompanyId pentru a nu permite mutarea clientului la altă firmă!
+
+            // 4. Salvăm modificările
+            await _context.SaveChangesAsync();
+
+            return NoContent(); // Returnăm Status 204 (Succes, nicio pagină de returnat)
+        }
+    }
+
+    public class ClientCreateDto
+    {
+        public int CompanyId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string CUI { get; set; } = string.Empty;
+        public string Address { get; set; } = string.Empty;
+
+        // Adaugă astea în DTO-urile tale (CompanyDto / ClientDto)
+        public string? TradeRegisterNumber { get; set; }
+        public string? BankAccount { get; set; }
+        public string? BankName { get; set; }
+        public string? PhoneNumber { get; set; }
+        public string? Email { get; set; }
+    }
+
+    public class UpdateClientDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string CUI { get; set; } = string.Empty;
+        public string Address { get; set; } = string.Empty;
+        public int CompanyId { get; set; }
+        public string? TradeRegisterNumber { get; set; }
+        public string? BankAccount { get; set; }
+        public string? BankName { get; set; }
+        public string? PhoneNumber { get; set; }
+        public string? Email { get; set; }
+        public bool IsActive { get; set; }
+    }
+}
+</file>
+
+<file path="Controllers/CompaniesController.cs">
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.IO.Compression;
+using System.Security.Claims;
+using TransportApp.Core.Entities;
+using TransportApp.Core.Interfaces;
+using TransportApp.Infrastructure.Data;
+
+namespace TransportApp.Api.Controllers
+{
+    [Authorize]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class CompaniesController : ControllerBase
+    {
+        private readonly AppDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
+
+        public CompaniesController(AppDbContext context, UserManager<ApplicationUser> userManager)
+        {
+            _context = context;
+            _userManager = userManager;
+        }
+
+        // GET: api/Companies
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<object>>> GetCompanies([FromQuery] string? search)
+        {
+            // Aflăm cine este userul care face cererea
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            // 1. Construim interogarea de bază: legăturile userului curent
+            var query = _context.UserCompanies
+                .Include(uc => uc.Company)
+                .Where(uc => uc.UserId == userId)
+                .AsQueryable();
+
+            // 2. Aplicăm filtrul de search (dacă utilizatorul a scris ceva în bara de căutare)
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                query = query.Where(uc =>
+                    uc.Company.Name.Contains(search) ||
+                    uc.Company.CUI.Contains(search));
+            }
+
+            // 3. Extragem companiile LUI și ROLUL pe care îl are în fiecare
+            var myCompanies = await query
+                .Select(uc => new
+                {
+                    Id = uc.Company.Id,
+                    Name = uc.Company.Name,
+                    CUI = uc.Company.CUI,
+                    Address = uc.Company.Address,
+                    Role = uc.Role,
+                    TradeRegisterNumber = uc.Company.TradeRegisterNumber,
+                    BankAccount = uc.Company.BankAccount,
+                    BankName = uc.Company.BankName,
+                    PhoneNumber = uc.Company.PhoneNumber,
+                    Email = uc.Company.Email
+                })
+                .ToListAsync();
+
+            return Ok(myCompanies);
+        }
+
+        // POST: api/Companies -> Creează o companie nouă
+        [HttpPost]
+        public async Task<ActionResult<Company>> PostCompany([FromBody] CompanyCreateDto dto) // <-- Am schimbat parametrul în DTO!
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            // 1. Extragem strict cifrele din CUI-ul primit din DTO
+            var inputNumericCui = new string(dto.CUI.Where(char.IsDigit).ToArray());
+
+            // 2. Aducem din baza de date potențialele potriviri
+            var potentialMatches = await _context.Companies
+                .Where(c => c.CUI.Contains(inputNumericCui))
+                .ToListAsync();
+
+            var isDuplicate = potentialMatches.Any(c =>
+                new string(c.CUI.Where(char.IsDigit).ToArray()) == inputNumericCui);
+
+            if (isDuplicate)
+            {
+                return BadRequest("O companie cu acest cod fiscal există deja în sistem.");
+            }
+
+            // 3. AICI transferăm datele din DTO în entitatea reală Company
+            var company = new Company
+            {
+                Name = dto.Name,
+                CUI = dto.CUI,
+                Address = dto.Address,
+                TradeRegisterNumber = dto.TradeRegisterNumber,
+                BankAccount = dto.BankAccount,
+                BankName = dto.BankName,
+                PhoneNumber = dto.PhoneNumber,
+                Email = dto.Email
+            };
+
+            // Salvăm firma în baza de date
+            _context.Companies.Add(company);
+            await _context.SaveChangesAsync();
+
+            // 4. Creăm legătura UserCompany
+            var userCompany = new UserCompany
+            {
+                UserId = userId,
+                CompanyId = company.Id, // Acum 'company' are un ID generat de baza de date
+                Role = "Owner"
+            };
+
+            _context.UserCompanies.Add(userCompany);
+            await _context.SaveChangesAsync();
+
+            return Ok(company);
+        }
+
+      
+
+        [HttpPost("{companyId}/invite")]
+        public async Task<IActionResult> InviteUserToCompany(int companyId, [FromBody] InviteUserDto dto)
+        {
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (currentUserId == null) return Unauthorized();
+
+            // 1. SECURITATE: Verificăm dacă TU (cel care dă click) ești cu adevărat "Owner-ul" firmei
+            var isOwner = await _context.UserCompanies
+                .AnyAsync(uc => uc.CompanyId == companyId && uc.UserId == currentUserId && uc.Role == "Owner");
+
+            if (!isOwner)
+                return StatusCode(403, "Doar proprietarul (Owner) poate invita utilizatori noi în această companie.");
+            // 2. Căutăm dacă prietenul/colegul tău și-a făcut cont pe VeloBill
+
+            var targetUser = await _userManager.FindByEmailAsync(dto.Email);
+            if (targetUser == null)
+                return NotFound("Nu există niciun cont VeloBill cu acest email. Colegul trebuie să își creeze cont mai întâi.");
+
+            // 3. Verificăm să nu fie deja în firmă (ca să nu creăm dubluri)
+            var alreadyInCompany = await _context.UserCompanies
+                .AnyAsync(uc => uc.CompanyId == companyId && uc.UserId == targetUser.Id);
+
+            if (alreadyInCompany)
+                return BadRequest("Acest utilizator face deja parte din echipa companiei tale.");
+
+            // 4. Totul e valid! Creăm "Podul" de legătură între el și firma ta
+            var newLink = new UserCompany
+            {
+                UserId = targetUser.Id,
+                CompanyId = companyId,
+                Role = dto.Role
+            };
+
+            _context.UserCompanies.Add(newLink);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { Message = "Utilizatorul a fost adăugat cu succes în echipă!" });
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteCompany(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            // Verificăm dacă e Owner
+            var isOwner = await _context.UserCompanies
+                .AnyAsync(uc => uc.CompanyId == id && uc.UserId == userId && uc.Role == "Owner");
+
+            if (!isOwner)
+                return StatusCode(403, "Doar proprietarul (Owner) poate șterge această companie.");
+
+            var company = await _context.Companies.FindAsync(id);
+            if (company == null) return NotFound();
+
+            // 1. Găsim facturile și rândurile
+            var invoices = await _context.Invoices.Include(i => i.InvoiceItems).Where(i => i.CompanyId == id).ToListAsync();
+            var invoiceItems = invoices.SelectMany(i => i.InvoiceItems).ToList();
+
+            // 2. Ștergem Rutele (Routes) care sunt legate de rândurile facturilor (InvoiceItems)
+            var itemIds = invoiceItems.Select(i => i.Id).ToList();
+            var routes = await _context.Routes.Where(r => itemIds.Contains(r.InvoiceItemId)).ToListAsync();
+            _context.Routes.RemoveRange(routes);
+
+            // 3. Ștergem Rândurile și Facturile
+            _context.InvoiceItems.RemoveRange(invoiceItems);
+            _context.Invoices.RemoveRange(invoices);
+
+            // 4. Ștergem Nomenclatoarele și Setările Companiei
+            var series = await _context.InvoiceSeries.Where(s => s.CompanyId == id).ToListAsync();
+            _context.InvoiceSeries.RemoveRange(series);
+
+            var settings = await _context.CompanySettings.Where(cs => cs.CompanyId == id).ToListAsync();
+            _context.CompanySettings.RemoveRange(settings);
+
+            var tariffs = await _context.RouteTariffs.Where(rt => rt.CompanyId == id).ToListAsync();
+            _context.RouteTariffs.RemoveRange(tariffs);
+
+            var services = await _context.Services.Where(s => s.CompanyId == id).ToListAsync();
+            _context.Services.RemoveRange(services);
+
+            // 5. Ștergem Clienții
+            var clients = await _context.Clients.Where(c => c.CompanyId == id).ToListAsync();
+            _context.Clients.RemoveRange(clients);
+
+            // 6. Ștergem Asocierile cu Userii (Workspace-ul)
+            var userCompanies = await _context.UserCompanies.Where(uc => uc.CompanyId == id).ToListAsync();
+            _context.UserCompanies.RemoveRange(userCompanies);
+
+            // 7. La final, ștergem Compania
+            _context.Companies.Remove(company);
+
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Company>> GetCompany(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            // Security: Ensure the user actually belongs to this company
+            var hasAccess = await _context.UserCompanies
+                .AnyAsync(uc => uc.CompanyId == id && uc.UserId == userId);
+
+            if (!hasAccess) return StatusCode(403, "You do not have access to this workspace.");
+
+            var company = await _context.Companies.FindAsync(id);
+            if (company == null) return NotFound();
+
+            return Ok(company);
+        }
+
+
+        public class UpdateCompanyDto
+        {
+            public int Id { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public string CUI { get; set; } = string.Empty;
+            public string Address { get; set; } = string.Empty;
+            public string? TradeRegisterNumber { get; set; }
+            public string? BankAccount { get; set; }
+            public string? BankName { get; set; }
+            public string? PhoneNumber { get; set; }
+            public string? Email { get; set; }
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateCompany(int id, [FromBody] UpdateCompanyDto dto)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            if (id != dto.Id) return BadRequest("ID mismatch.");
+
+            // Security: Only the Owner can edit company billing details
+            var isOwner = await _context.UserCompanies
+                .AnyAsync(uc => uc.CompanyId == id && uc.UserId == userId && uc.Role == "Owner");
+
+            if (!isOwner) return StatusCode(403, "Only the workspace Owner can edit company details.");
+
+            var company = await _context.Companies.FindAsync(id);
+            if (company == null) return NotFound();
+
+            // Apply updates
+            company.Name = dto.Name;
+            company.CUI = dto.CUI;
+            company.Address = dto.Address;
+            company.TradeRegisterNumber = dto.TradeRegisterNumber;
+            company.BankAccount = dto.BankAccount;
+            company.BankName = dto.BankName;
+            company.PhoneNumber = dto.PhoneNumber;
+            company.Email = dto.Email;
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        [HttpGet("{id}/export-archive")]
+        public async Task<IActionResult> ExportArchive(int id, [FromServices] IInvoiceExportService exportService)
+        {
+            var company = await _context.Companies.FindAsync(id);
+            if (company == null) return NotFound();
+
+            var invoices = await _context.Invoices
+                .Include(i => i.Company).Include(i => i.Client).Include(i => i.InvoiceItems)
+                .Where(i => i.CompanyId == id)
+                .ToListAsync();
+
+            using var memoryStream = new MemoryStream();
+            using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, true))
+            {
+                if (invoices.Any())
+                {
+                    foreach (var invoice in invoices)
+                    {
+                        var xmlContent = exportService.GenerateEFacturaXml(invoice);
+                        // Creăm câte un fișier XML în interiorul ZIP-ului pentru fiecare factură
+                        var entry = archive.CreateEntry($"EFactura_{invoice.Series}_{invoice.Number:D4}.xml");
+                        using var entryStream = entry.Open();
+                        using var streamWriter = new StreamWriter(entryStream);
+                        await streamWriter.WriteAsync(xmlContent);
+                    }
+                }
+                else
+                {
+                    // Dacă nu are facturi, punem un text informativ ca să nu fie arhiva coruptă
+                    var entry = archive.CreateEntry("info.txt");
+                    using var entryStream = entry.Open();
+                    using var streamWriter = new StreamWriter(entryStream);
+                    await streamWriter.WriteAsync("Aceasta companie nu a avut nicio factura emisa.");
+                }
+            }
+
+            memoryStream.Position = 0;
+            string safeCompanyName = company.Name.Replace(" ", "_");
+            return File(memoryStream.ToArray(), "application/zip", $"Arhiva_Facturi_{safeCompanyName}.zip");
+        }
+    }
+
+        // DTO-ul (Data Transfer Object) folosit doar pentru a primi datele strict necesare
+        public class CompanyCreateDto
+    {
+        public string Name { get; set; } = string.Empty;
+        public string CUI { get; set; } = string.Empty;
+        public string Address { get; set; } = string.Empty;
+
+        public string? TradeRegisterNumber { get; set; }
+        public string? BankAccount { get; set; }
+        public string? BankName { get; set; }
+        public string? PhoneNumber { get; set; }
+        public string? Email { get; set; }
+    }
+
+    // DTO pentru a primi email-ul și rolul de pe site
+    public class InviteUserDto
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Role { get; set; } = "Operator"; // Implicit îi facem Operatori
+    }
+}
+</file>
+
+<file path="Controllers/InvoicesController.cs">
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
+using System.Text;
+using TransportApp.Core.Entities;
+using TransportApp.Core.Interfaces;
+using TransportApp.Infrastructure.Data;
+
+namespace TransportApp.Api.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize]
+    public class InvoicesController : ControllerBase
+    {
+        private readonly AppDbContext _context;
+
+        public InvoicesController(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        // DTO-urile care structurează exact datele venite din formularul Web
+        public class CreateInvoiceDto
+        {
+            public int CompanyId { get; set; }
+            public int ClientId { get; set; }
+            public string Series { get; set; } = string.Empty;
+            public DateTime IssueDate { get; set; }
+            public DateTime DueDate { get; set; }
+            public string Currency { get; set; } = "RON";
+            public decimal ExchangeRate { get; set; } = 1m;
+            public bool IsReverseVat { get; set; }
+            public bool IsIntraCommunityVat { get; set; }
+            public bool IsCashAccountingVat { get; set; }
+            public string Status { get; set; } = "Issued";
+
+            // --- Câmpuri noi ---
+            public string? PreparedBy { get; set; }
+            public string? Notes { get; set; }
+
+            public List<CreateInvoiceItemDto> Items { get; set; } = new();
+        }
+
+        public class UpdateInvoiceDto
+        {
+            public int ClientId { get; set; }
+            public DateTime IssueDate { get; set; }
+            public DateTime DueDate { get; set; }
+            public string Currency { get; set; } = "RON";
+            public decimal ExchangeRate { get; set; } = 1m;
+            public bool IsReverseVat { get; set; }
+            public bool IsIntraCommunityVat { get; set; }
+            public bool IsCashAccountingVat { get; set; }
+            public string Status { get; set; } = string.Empty;
+
+            // --- Câmpuri noi ---
+            public string? PreparedBy { get; set; }
+            public string? Notes { get; set; }
+
+            public List<CreateInvoiceItemDto> Items { get; set; } = new();
+        }
+
+        public class CreateInvoiceItemDto
+        {
+            public string ItemType { get; set; } = string.Empty;
+            public string? RouteStart { get; set; }
+            public string? RouteEnd { get; set; }
+            public string? Description { get; set; }
+
+            // --- Câmp nou ---
+            public string UnitOfMeasure { get; set; } = "km";
+
+            public decimal Quantity { get; set; }
+            public decimal UnitPrice { get; set; }
+            public decimal VatPercentage { get; set; }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateInvoice([FromBody] CreateInvoiceDto dto)
+        {
+            // 1. Măsuri de securitate
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var hasAccess = await _context.UserCompanies.AnyAsync(uc => uc.CompanyId == dto.CompanyId && uc.UserId == userId);
+            if (!hasAccess) return Forbid();
+
+            // 2. Calculăm NUMĂRUL facturii și îl actualizăm în Nomenclator
+            int nextNumber = 1;
+            var seriesRecord = await _context.InvoiceSeries
+                .FirstOrDefaultAsync(s => s.CompanyId == dto.CompanyId && s.Prefix == dto.Series);
+
+            if (seriesRecord != null)
+            {
+                // Aflăm care este următorul număr disponibil
+                nextNumber = Math.Max(seriesRecord.StartNumber, seriesRecord.CurrentNumber + 1);
+
+                // Actualizăm Nomenclatorul ca să știe că am consumat acest număr!
+                seriesRecord.CurrentNumber = nextNumber;
+            }
+
+            // 3. Construim Factura (ATENȚIE: Nu atingem absolut deloc proprietatea 'Id'!)
+            var newInvoice = new Invoice
+            {
+                CompanyId = dto.CompanyId,
+                ClientId = dto.ClientId,
+                Series = dto.Series,
+                Number = nextNumber, // <--- Salvăm numărul calculat mai sus
+                IssueDate = dto.IssueDate,
+                DueDate = dto.DueDate,
+                Currency = dto.Currency,
+                ExchangeRate = dto.ExchangeRate,
+                IsReverseVat = dto.IsReverseVat,
+                IsIntraCommunityVat = dto.IsIntraCommunityVat,
+                IsCashAccountingVat = dto.IsCashAccountingVat,
+                Status = dto.Status == "Draft" ? "Draft" : "Issued",
+                PreparedBy = dto.PreparedBy, // NOUTATE E-FACTURA
+                Notes = dto.Notes,           // NOUTATE E-FACTURA
+                InvoiceItems = new List<InvoiceItem>()
+            };
+
+            // 4. Adăugăm Rândurile și calculăm Totalul Defalcat
+            decimal totalNetAmount = 0;
+            decimal totalVatAmount = 0;
+            bool lockVatToZero = dto.IsReverseVat || dto.IsIntraCommunityVat;
+
+            foreach (var itemDto in dto.Items)
+            {
+                // Securitate Server: Dacă e bifată taxarea inversă, forțăm cota TVA la 0.
+                decimal actualVatPercentage = lockVatToZero ? 0 : itemDto.VatPercentage;
+
+                decimal rowNet = itemDto.Quantity * itemDto.UnitPrice;
+                decimal rowVat = rowNet * (actualVatPercentage / 100m);
+
+                totalNetAmount += rowNet;
+                totalVatAmount += rowVat;
+
+                // Generăm descrierea inteligentă pentru rute
+                string finalDesc = itemDto.ItemType == "Route"
+                    ? $"Transport: {itemDto.RouteStart} - {itemDto.RouteEnd}"
+                    : (itemDto.Description ?? "Servicii transport");
+
+                newInvoice.InvoiceItems.Add(new InvoiceItem
+                {
+                    ItemType = itemDto.ItemType,
+                    Description = finalDesc,
+                    UnitOfMeasure = itemDto.UnitOfMeasure, // NOUTATE E-FACTURA
+                    Quantity = itemDto.Quantity,
+                    UnitPrice = itemDto.UnitPrice,
+                    VatPercentage = actualVatPercentage,
+                    TotalPrice = rowNet // Salvăm baza netă pe rând
+                });
+            }
+
+            // Salvăm totalurile calculate corect pentru e-Factura
+            newInvoice.TotalNetAmount = totalNetAmount;
+            newInvoice.TotalVAT = totalVatAmount;
+            newInvoice.TotalAmount = totalNetAmount + totalVatAmount;
+
+            // 5. Salvăm totul în Baza de Date dintr-o singură mișcare!
+            _context.Invoices.Add(newInvoice);
+            await _context.SaveChangesAsync();
+
+            return Ok(newInvoice);
+        }
+
+        [HttpGet("company/{companyId}")]
+        public async Task<IActionResult> GetInvoices(
+            int companyId,
+            [FromQuery] string? search,
+            [FromQuery] string? clientSearch,
+            [FromQuery] DateTime? startDate,
+            [FromQuery] DateTime? endDate,
+            [FromQuery] decimal? minAmount,
+            [FromQuery] decimal? maxAmount,
+            [FromQuery] string? currency,
+            [FromQuery] string? status)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            var hasAccess = await _context.UserCompanies.AnyAsync(uc => uc.CompanyId == companyId && uc.UserId == userId);
+            if (!hasAccess) return Forbid();
+
+            // 1. Începem cu toate facturile companiei
+            var query = _context.Invoices
+                .Include(i => i.Client)
+                .Where(i => i.CompanyId == companyId)
+                .AsQueryable();
+
+            // 2. Aplicăm filtrele secvențial
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                // Căutăm în serie (ex: F2026) sau în număr (ex: 14)
+                query = query.Where(i => i.Series.Contains(search) || i.Number.ToString().Contains(search));
+            }
+
+            if (!string.IsNullOrWhiteSpace(clientSearch))
+            {
+                query = query.Where(i => i.Client != null && (i.Client.Name.Contains(clientSearch) || i.Client.CUI.Contains(clientSearch)));
+            }
+
+            if (startDate.HasValue)
+            {
+                query = query.Where(i => i.IssueDate >= startDate.Value);
+            }
+
+            if (endDate.HasValue)
+            {
+                query = query.Where(i => i.IssueDate <= endDate.Value);
+            }
+
+            if (minAmount.HasValue)
+            {
+                query = query.Where(i => i.TotalAmount >= minAmount.Value);
+            }
+
+            if (maxAmount.HasValue)
+            {
+                query = query.Where(i => i.TotalAmount <= maxAmount.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(currency))
+            {
+                query = query.Where(i => i.Currency.ToUpper() == currency.ToUpper());
+            }
+
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                // Aici am folosit .Contains în loc de "==" ca să găsească inclusiv "Printed & Exported"
+                query = query.Where(i => i.Status.ToUpper().Contains(status.ToUpper()));
+            }
+
+            // 3. Extragem datele filtrate
+            var invoices = await query
+                .OrderByDescending(i => i.IssueDate)
+                .ThenByDescending(i => i.Number)
+                .Select(i => new
+                {
+                    i.Id,
+                    i.Series,
+                    i.Number,
+                    ClientName = i.Client!.Name,
+                    i.IssueDate,
+                    i.DueDate,
+                    i.TotalAmount,
+                    i.TotalNetAmount,
+                    i.TotalVAT,
+                    i.Currency,
+                    i.Status
+                })
+                .ToListAsync();
+
+            return Ok(invoices);
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteInvoice(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var invoice = await _context.Invoices.Include(i => i.InvoiceItems).FirstOrDefaultAsync(i => i.Id == id);
+
+            if (invoice == null) return NotFound();
+            var hasAccess = await _context.UserCompanies.AnyAsync(uc => uc.CompanyId == invoice.CompanyId && uc.UserId == userId);
+            if (!hasAccess) return Forbid();
+
+            // Doar Draft-urile pot fi șterse fizic
+            if (invoice.Status != "Draft") return BadRequest("Doar facturile salvate ca Draft pot fi șterse definitiv.");
+
+            _context.Invoices.Remove(invoice);
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [HttpPatch("{id}/cancel")]
+        public async Task<IActionResult> CancelInvoice(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var invoice = await _context.Invoices.FirstOrDefaultAsync(i => i.Id == id);
+
+            if (invoice == null) return NotFound();
+            var hasAccess = await _context.UserCompanies.AnyAsync(uc => uc.CompanyId == invoice.CompanyId && uc.UserId == userId);
+            if (!hasAccess) return Forbid();
+
+            if (invoice.Status == "Canceled") return BadRequest("Factura este deja anulată.");
+
+            // Anularea păstrează factura în baza de date, dar îi schimbă statusul
+            invoice.Status = "Canceled";
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetInvoiceById(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            var invoice = await _context.Invoices
+                .Include(i => i.Client)
+                .Include(i => i.InvoiceItems) // Aducem și rândurile facturii!
+                .FirstOrDefaultAsync(i => i.Id == id);
+
+            if (invoice == null) return NotFound();
+
+            var hasAccess = await _context.UserCompanies.AnyAsync(uc => uc.CompanyId == invoice.CompanyId && uc.UserId == userId);
+            if (!hasAccess) return Forbid();
+
+            return Ok(invoice);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateInvoice(int id, [FromBody] UpdateInvoiceDto dto)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var invoice = await _context.Invoices.Include(i => i.InvoiceItems).FirstOrDefaultAsync(i => i.Id == id);
+
+            if (invoice == null) return NotFound();
+            var hasAccess = await _context.UserCompanies.AnyAsync(uc => uc.CompanyId == invoice.CompanyId && uc.UserId == userId);
+            if (!hasAccess) return Forbid();
+
+            // 1. Actualizăm datele generale (NU atingem Seria și Numărul!)
+            invoice.ClientId = dto.ClientId;
+            invoice.IssueDate = dto.IssueDate;
+            invoice.DueDate = dto.DueDate;
+            invoice.Currency = dto.Currency;
+            invoice.ExchangeRate = dto.ExchangeRate;
+            invoice.IsReverseVat = dto.IsReverseVat;
+            invoice.IsIntraCommunityVat = dto.IsIntraCommunityVat;
+            invoice.IsCashAccountingVat = dto.IsCashAccountingVat;
+
+            // NOUTATE E-FACTURA
+            invoice.PreparedBy = dto.PreparedBy;
+            invoice.Notes = dto.Notes;
+
+            // Nu permitem retrogradarea din Issued în Draft
+            if (invoice.Status != "Draft" && dto.Status == "Draft")
+            {
+                return BadRequest("O factură emisă nu mai poate fi transformată în Draft.");
+            }
+            invoice.Status = dto.Status;
+
+            // 2. Ștergem rândurile vechi și le adăugăm pe cele noi modificate
+            _context.InvoiceItems.RemoveRange(invoice.InvoiceItems);
+
+            decimal totalNetAmount = 0;
+            decimal totalVatAmount = 0;
+            bool lockVatToZero = dto.IsReverseVat || dto.IsIntraCommunityVat;
+
+            foreach (var itemDto in dto.Items)
+            {
+                decimal actualVatPercentage = lockVatToZero ? 0 : itemDto.VatPercentage;
+
+                decimal rowNet = itemDto.Quantity * itemDto.UnitPrice;
+                decimal rowVat = rowNet * (actualVatPercentage / 100m);
+
+                totalNetAmount += rowNet;
+                totalVatAmount += rowVat;
+
+                string finalDesc = itemDto.ItemType == "Route"
+                    ? $"Transport: {itemDto.RouteStart} - {itemDto.RouteEnd}"
+                    : (itemDto.Description ?? "Servicii transport");
+
+                invoice.InvoiceItems.Add(new InvoiceItem
+                {
+                    ItemType = itemDto.ItemType,
+                    Description = finalDesc,
+                    UnitOfMeasure = itemDto.UnitOfMeasure, // NOUTATE E-FACTURA
+                    Quantity = itemDto.Quantity,
+                    UnitPrice = itemDto.UnitPrice,
+                    VatPercentage = actualVatPercentage,
+                    TotalPrice = rowNet
+                });
+            }
+
+            // Actualizăm noile totaluri ale facturii
+            invoice.TotalNetAmount = totalNetAmount;
+            invoice.TotalVAT = totalVatAmount;
+            invoice.TotalAmount = totalNetAmount + totalVatAmount;
+
+            await _context.SaveChangesAsync();
+            return Ok(invoice);
+        }
+
+        // Adaugă aceste metode în InvoicesController.cs existent:
+
+        [HttpGet("{id}/export-pdf")]
+        public async Task<IActionResult> ExportPdf(int id, [FromServices] IInvoiceExportService exportService)
+        {
+            var invoice = await _context.Invoices
+                .Include(i => i.Company).Include(i => i.Client).Include(i => i.InvoiceItems)
+                .FirstOrDefaultAsync(i => i.Id == id);
+
+            if (invoice == null) return NotFound();
+
+            // Dacă factura este validă, o marcăm ca printată și verificăm dacă era deja exportată
+            if (invoice.Status != "Draft" && invoice.Status != "Canceled")
+            {
+                invoice.IsPrinted = true;
+                invoice.Status = invoice.IsExported ? "Printed & Exported" : "Printed";
+                await _context.SaveChangesAsync();
+            }
+
+            return File(exportService.GeneratePdf(invoice), "application/pdf", $"Factura_{id}.pdf");
+        }
+
+        [HttpGet("{id}/export-saga")]
+        public async Task<IActionResult> ExportSaga(int id, [FromServices] IInvoiceExportService exportService)
+        {
+            var invoice = await _context.Invoices.Include(i => i.Client).Include(i => i.InvoiceItems)
+                .FirstOrDefaultAsync(i => i.Id == id);
+
+            if (invoice == null) return NotFound();
+
+            // O marcăm ca exportată și combinăm statusul dacă era deja printată
+            if (invoice.Status != "Draft" && invoice.Status != "Canceled")
+            {
+                invoice.IsExported = true;
+                invoice.Status = invoice.IsPrinted ? "Printed & Exported" : "Exported";
+                await _context.SaveChangesAsync();
+            }
+
+            return File(Encoding.UTF8.GetBytes(exportService.GenerateSagaXml(invoice)), "application/xml", $"Saga_{id}.xml");
+        }
+
+        [HttpGet("{id}/export-efactura")]
+        public async Task<IActionResult> ExportEFactura(int id, [FromServices] IInvoiceExportService exportService)
+        {
+            var invoice = await _context.Invoices
+                .Include(i => i.Company).Include(i => i.Client).Include(i => i.InvoiceItems)
+                .FirstOrDefaultAsync(i => i.Id == id);
+
+            if (invoice == null) return NotFound();
+
+            // La fel ca la SAGA
+            if (invoice.Status != "Draft" && invoice.Status != "Canceled")
+            {
+                invoice.IsExported = true;
+                invoice.Status = invoice.IsPrinted ? "Printed & Exported" : "Exported";
+                await _context.SaveChangesAsync();
+            }
+
+            return File(Encoding.UTF8.GetBytes(exportService.GenerateEFacturaXml(invoice)), "application/xml", $"EFactura_{id}.xml");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetInvoices([FromQuery] int companyId)
+        {
+            // 1. Aflăm cine face cererea
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            // 2. MĂSURĂ DE SECURITATE: Verificăm dacă userul are acces la compania cerută
+            var hasAccess = await _context.UserCompanies
+                .AnyAsync(uc => uc.CompanyId == companyId && uc.UserId == userId);
+
+            if (!hasAccess) return Forbid();
+
+            // 3. Extragem facturile din baza de date
+            // 3. Extragem facturile din baza de date
+            var invoices = await _context.Invoices
+                .Include(i => i.Client)
+                .Where(i => i.CompanyId == companyId)
+                .OrderByDescending(i => i.IssueDate)
+                .Select(i => new
+                {
+                    i.Id,
+                    i.Series,
+                    i.Number,
+                    i.IssueDate,
+                    i.TotalAmount,
+                    i.TotalNetAmount, // NOU: Valoarea Netă
+                    i.TotalVAT,       // NOU: TVA-ul
+                    i.ExchangeRate,   // NOU: Cursul valutar BNR
+                    i.Currency,
+                    i.Status,
+                    Client = i.Client != null ? new { Name = i.Client.Name } : null
+                })
+                .ToListAsync();
+
+            return Ok(invoices);
+        }
+    }
+}
+</file>
+
+<file path="Controllers/RouteCalculatorController.cs">
+using Microsoft.AspNetCore.Mvc;
+using TransportApp.Core.Interfaces;
+using Microsoft.AspNetCore.Http;
+
+namespace TransportApp.Api.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class RouteCalculatorController : ControllerBase
+    {
+        private readonly IRouteCalculatorService _routeService;
+
+        public RouteCalculatorController(IRouteCalculatorService routeService)
+        {
+            _routeService = routeService;
+        }
+
+        [HttpGet("distance")]
+        public async Task<ActionResult> GetDistance(string start, string end)
+        {
+            try
+            {
+                var distanceKm = await _routeService.CalculateDistanceKmAsync(start, end);
+
+                return Ok(new
+                {
+                    StartPoint = start,
+                    EndPoint = end,
+                    DistanceKm = distanceKm
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Error = ex.Message });
+            }
+        }
+    }
+}
+</file>
+
+<file path="Controllers/ServicesController.cs">
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
+using TransportApp.Core.Entities;
+using TransportApp.Infrastructure.Data;
+
+namespace TransportApp.Api.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize]
+    public class ServicesController : ControllerBase
+    {
+        private readonly AppDbContext _context;
+
+        public ServicesController(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        [HttpGet("company/{companyId}")]
+        public async Task<IActionResult> GetServices(int companyId)
+        {
+            var services = await _context.Services
+                .Where(s => s.CompanyId == companyId)
+                .OrderBy(s => s.Name)
+                .ToListAsync();
+
+            return Ok(services);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateService([FromBody] Service dto)
+        {
+            // Verificăm securitatea
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var hasAccess = await _context.UserCompanies.AnyAsync(uc => uc.CompanyId == dto.CompanyId && uc.UserId == userId);
+            if (!hasAccess) return Forbid();
+
+            _context.Services.Add(dto);
+            await _context.SaveChangesAsync();
+            return Ok(dto);
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteService(int id)
+        {
+            var service = await _context.Services.FindAsync(id);
+            if (service == null) return NotFound();
+
+            _context.Services.Remove(service);
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+    }
+}
+</file>
+
+<file path="Controllers/SettingsController.cs">
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
+using TransportApp.Core.Entities;
+using TransportApp.Infrastructure.Data;
+
+namespace TransportApp.Api.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize]
+    public class SettingsController : ControllerBase
+    {
+        private readonly AppDbContext _context;
+
+        public SettingsController(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        // --- COMPANY SETTINGS (PRICE PER KM) ---
+
+        [HttpGet("company/{companyId}")]
+        public async Task<ActionResult<CompanySetting>> GetCompanySettings(int companyId)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            var hasAccess = await _context.UserCompanies.AnyAsync(uc => uc.CompanyId == companyId && uc.UserId == userId);
+            if (!hasAccess) return Forbid();
+
+            var setting = await _context.CompanySettings.FirstOrDefaultAsync(s => s.CompanyId == companyId);
+
+            // If settings don't exist yet, return a default blank one
+            if (setting == null)
+            {
+                return Ok(new CompanySetting { CompanyId = companyId, DefaultPricePerKm = 0 });
+            }
+
+            return Ok(setting);
+        }
+
+        public class UpdateSettingDto { public decimal DefaultPricePerKm { get; set; } }
+
+        [HttpPut("company/{companyId}")]
+        public async Task<IActionResult> UpdateCompanySettings(int companyId, [FromBody] UpdateSettingDto dto)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var hasAccess = await _context.UserCompanies.AnyAsync(uc => uc.CompanyId == companyId && uc.UserId == userId);
+            if (!hasAccess) return Forbid();
+
+            var setting = await _context.CompanySettings.FirstOrDefaultAsync(s => s.CompanyId == companyId);
+
+            if (setting == null)
+            {
+                setting = new CompanySetting { CompanyId = companyId, DefaultPricePerKm = dto.DefaultPricePerKm };
+                _context.CompanySettings.Add(setting);
+            }
+            else
+            {
+                setting.DefaultPricePerKm = dto.DefaultPricePerKm;
+            }
+
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
+        // --- INVOICE SERIES ---
+
+        [HttpGet("series/{companyId}")]
+        public async Task<ActionResult<IEnumerable<InvoiceSeries>>> GetSeries(int companyId)
+        {
+            var series = await _context.InvoiceSeries
+                .Where(s => s.CompanyId == companyId && s.IsActive)
+                .ToListAsync();
+
+            return Ok(series);
+        }
+
+        public class CreateSeriesDto
+        {
+            public int CompanyId { get; set; }
+            public string Prefix { get; set; } = string.Empty;
+            public int StartNumber { get; set; }
+            public int EndNumber { get; set; }
+            public bool IsDefault { get; set; }
+        }
+
+        [HttpPost("series")]
+        public async Task<IActionResult> CreateSeries([FromBody] CreateSeriesDto dto)
+        {
+            // If this is set to default, unset all other defaults for this company
+            if (dto.IsDefault)
+            {
+                var existingSeries = await _context.InvoiceSeries.Where(s => s.CompanyId == dto.CompanyId).ToListAsync();
+                foreach (var s in existingSeries) s.IsDefault = false;
+            }
+
+            var newSeries = new InvoiceSeries
+            {
+                CompanyId = dto.CompanyId,
+                Prefix = dto.Prefix,
+                StartNumber = dto.StartNumber,
+                EndNumber = dto.EndNumber,
+                CurrentNumber = dto.StartNumber - 1, // Ready to be incremented to the start number
+                IsDefault = dto.IsDefault,
+                IsActive = true
+            };
+
+            _context.InvoiceSeries.Add(newSeries);
+            await _context.SaveChangesAsync();
+            return Ok(newSeries);
+        }
+        // --- ROUTE TARIFFS (PRICE PER KM BY CURRENCY) ---
+
+        [HttpGet("tariffs/{companyId}")]
+        public async Task<ActionResult<IEnumerable<RouteTariff>>> GetTariffs(int companyId)
+        {
+            var tariffs = await _context.RouteTariffs
+                .Where(t => t.CompanyId == companyId)
+                .ToListAsync();
+            return Ok(tariffs);
+        }
+
+        public class CreateTariffDto
+        {
+            public int CompanyId { get; set; }
+            public string Currency { get; set; } = string.Empty;
+            public decimal PricePerKm { get; set; }
+        }
+
+        [HttpPost("tariffs")]
+        public async Task<IActionResult> AddTariff([FromBody] CreateTariffDto dto)
+        {
+            // Verificăm dacă există deja un tarif pentru această monedă, ca să nu îl dublăm
+            var existing = await _context.RouteTariffs
+                .FirstOrDefaultAsync(t => t.CompanyId == dto.CompanyId && t.Currency == dto.Currency);
+
+            if (existing != null)
+            {
+                // Dacă există, doar îi actualizăm prețul
+                existing.PricePerKm = dto.PricePerKm;
+            }
+            else
+            {
+                // Dacă nu, adăugăm unul nou
+                var newTariff = new RouteTariff
+                {
+                    CompanyId = dto.CompanyId,
+                    Currency = dto.Currency,
+                    PricePerKm = dto.PricePerKm
+                };
+                _context.RouteTariffs.Add(newTariff);
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok();
+        }
+
+        [HttpDelete("tariffs/{id}")]
+        public async Task<IActionResult> DeleteTariff(int id)
+        {
+            var tariff = await _context.RouteTariffs.FindAsync(id);
+            if (tariff == null) return NotFound();
+
+            _context.RouteTariffs.Remove(tariff);
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [HttpDelete("series/{id}")]
+        public async Task<IActionResult> DeleteOrDeactivateSeries(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var series = await _context.InvoiceSeries.FindAsync(id);
+
+            if (series == null) return NotFound();
+
+            var hasAccess = await _context.UserCompanies.AnyAsync(uc => uc.CompanyId == series.CompanyId && uc.UserId == userId);
+            if (!hasAccess) return Forbid();
+
+            // Verificăm dacă a fost folosită (dacă CurrentNumber a crescut față de valoarea inițială)
+            if (series.CurrentNumber > series.StartNumber - 1)
+            {
+                // A fost folosită -> Face Soft Delete (Dezactivare)
+                series.IsActive = false;
+                // Dacă era default, o scoatem de pe default ca să nu blocheze viitoarele serii
+                series.IsDefault = false;
+            }
+            else
+            {
+                // Nu a fost folosită niciodată -> Face Hard Delete (Ștergere fizică)
+                _context.InvoiceSeries.Remove(series);
+            }
+
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+    }
+}
+</file>
+
+<file path="Controllers/WeatherForecastController.cs">
+using Microsoft.AspNetCore.Mvc;
+
+namespace TransportApp.Api.Controllers
+{
+    [ApiController]
+    [Route("[controller]")]
+    public class WeatherForecastController : ControllerBase
+    {
+        private static readonly string[] Summaries = new[]
+        {
+            "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
+        };
+
+        private readonly ILogger<WeatherForecastController> _logger;
+
+        public WeatherForecastController(ILogger<WeatherForecastController> logger)
+        {
+            _logger = logger;
+        }
+
+        [HttpGet(Name = "GetWeatherForecast")]
+        public IEnumerable<WeatherForecast> Get()
+        {
+            return Enumerable.Range(1, 5).Select(index => new WeatherForecast
+            {
+                Date = DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
+                TemperatureC = Random.Shared.Next(-20, 55),
+                Summary = Summaries[Random.Shared.Next(Summaries.Length)]
+            })
+            .ToArray();
+        }
+    }
+}
+</file>
+
+<file path="Program.cs">
+using Microsoft.EntityFrameworkCore;
+using TransportApp.Infrastructure.Data;
+using TransportApp.Core.Interfaces;
+using TransportApp.Infrastructure.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using TransportApp.Core.Entities;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+{
+    options.Password.RequireDigit = true;
+    options.Password.RequiredLength = 6;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequireUppercase = true;
+})
+.AddEntityFrameworkStores<AppDbContext>()
+.AddDefaultTokenProviders();
+
+var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new Exception("JWT Key missing!");
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+    };
+});
+
+
+// Add services to the container.
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        // Această setare ignoră buclele infinite (User -> Company -> User)
+        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    });
+// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    // Definim butonul de Autentificare din Swagger
+    c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Description = "Introdu token-ul JWT aici (FĂRĂ cuvântul 'Bearer ' în față). Ex: eyJhbGci..."
+    });
+
+    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    {
+        {
+            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+            {
+                Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                {
+                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            new string[] {}
+        }
+    });
+});
+
+builder.Services.AddHttpClient<IRouteCalculatorService, OpenRouteServiceCalculator>();
+
+builder.Services.AddScoped<IInvoiceExportService, InvoiceExportService>();
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+
+app.UseAuthentication(); 
+
+app.UseAuthorization();
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
+</file>
+
+<file path="TransportApp.Api.csproj">
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.24" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.24">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TransportApp.Core\TransportApp.Core.csproj" />
+    <ProjectReference Include="..\TransportApp.Infrastructure\TransportApp.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
+</file>
+
+</files>

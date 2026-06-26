@@ -1,0 +1,135 @@
+﻿<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - VeloBill</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        velodark: '#6f1880',
+                        velomain: '#ce31ed',
+                        velolight: '#e8bef0',
+                        velobg: '#f9fafb' // Un gri extrem de deschis pentru fundalul paginii
+                    }
+                }
+            }
+        }
+    </script>
+    @await RenderSectionAsync("Styles", required: false)
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Funcție globală pentru confirmări (Ștergere, Anulare, etc.)
+        function confirmAction(event, title, message, confirmText, actionType) {
+            event.preventDefault();
+            const form = event.currentTarget.closest('form');
+            const href = event.currentTarget.getAttribute('href');
+
+            let confirmColor = '#ce31ed'; // VeloMain
+            let iconType = 'warning';
+
+            if(actionType === 'danger') confirmColor = '#ef4444'; // Roșu pentru ștergeri
+            if(actionType === 'warning') confirmColor = '#f97316'; // Portocaliu pentru anulări
+
+            Swal.fire({
+                title: title,
+                text: message,
+                icon: iconType,
+                showCancelButton: true,
+                confirmButtonColor: confirmColor,
+                cancelButtonColor: '#9ca3af',
+                confirmButtonText: confirmText,
+                cancelButtonText: 'Anulează',
+                customClass: {
+                    popup: 'rounded-2xl border-2 border-[#e8bef0]',
+                    title: 'text-[#6f1880] font-bold'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    if (form) form.submit();
+                    else if (href) window.location.href = href;
+                }
+            });
+        }
+
+        // Funcție globală pentru alerte simple
+        function showVeloAlert(title, message, type = 'info') {
+             Swal.fire({
+                title: title,
+                text: message,
+                icon: type,
+                confirmButtonColor: '#ce31ed',
+                customClass: { popup: 'rounded-2xl border-2 border-[#e8bef0]' }
+            });
+        }
+    </script>
+</head>
+<body class="bg-velobg text-gray-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <header class="bg-white shadow-sm border-b-4 border-velomain sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+
+                <div class="flex items-center gap-8">
+                    <a asp-area="" asp-page="/Index" class="flex items-center gap-2 group transition-transform hover:scale-[1.02]">
+                        <img src="/images/velobill-logo.jpeg" alt="Logo" class="h-7 w-auto mix-blend-multiply" />
+
+                        <span class="text-[26px] font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-velodark to-velomain">
+                            VeloBill
+                        </span>
+                    </a>
+
+                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                    {
+                        <nav class="hidden md:flex space-x-2">
+                            <a asp-page="/Clients/Index" class="text-gray-600 hover:text-velodark hover:bg-velolight px-4 py-2 rounded-lg text-sm font-semibold transition-all">
+                                Clienți
+                            </a>
+                            <a asp-page="/Invoices/Index" class="text-gray-600 hover:text-velodark hover:bg-velolight px-4 py-2 rounded-lg text-sm font-semibold transition-all">
+                                Facturi
+                            </a>
+                            <a asp-page="/Settings/Index" class="text-gray-600 hover:text-velodark hover:bg-velolight px-4 py-2 rounded-lg text-sm font-semibold transition-all">
+                                Setări Workspace
+                            </a>
+                        </nav>
+                    }
+                </div>
+
+                <div class="flex items-center gap-6">
+                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                    {
+                        @await Component.InvokeAsync("CompanySelector")
+                    }
+                    else
+                    {
+                        <a asp-page="/Login" class="text-velomain hover:text-velodark font-bold px-4 py-2 transition-colors">
+                            Autentificare
+                        </a>
+                        <a asp-page="/Register" class="text-velomain hover:text-velodark font-bold px-4 py-2 transition-colors">
+                            Înregistrare
+                        </a>
+                    }
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        @RenderBody()
+    </main>
+
+    <footer class="bg-white border-t border-gray-200 mt-auto py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center text-sm text-gray-400 font-medium">
+            &copy; 2026 - VeloBill App. Toate drepturile rezervate.
+        </div>
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

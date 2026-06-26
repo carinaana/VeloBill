@@ -1,0 +1,52 @@
+﻿@page
+@model TransportApp.Web.Pages.LoginModel
+@{
+    ViewData["Title"] = "Autentificare";
+}
+
+<div class="min-h-[80vh] flex items-center justify-center">
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100 transform transition-all">
+
+        <div class="bg-velodark p-8 text-center">
+            <h2 class="text-3xl font-extrabold text-white tracking-tight">Bine ai revenit</h2>
+            <p class="text-velolight mt-2 font-medium">Conectează-te la contul tău VeloBill</p>
+        </div>
+
+        <div class="p-8">
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded-r-lg">
+                    <p class="font-bold text-sm">@Model.ErrorMessage</p>
+                </div>
+            }
+
+            <form method="post" class="space-y-6">
+                <div>
+                    <label asp-for="Input.Email" class="block text-sm font-bold text-velodark mb-2">Adresă de Email</label>
+                    <input asp-for="Input.Email" type="email" required placeholder="nume@companie.ro"
+                           class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-velomain focus:border-velomain outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" />
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label asp-for="Input.Password" class="block text-sm font-bold text-velodark">Parolă</label>
+                        <a href="/ForgotPassword" class="text-xs font-bold text-velomain hover:text-velodark transition-colors">Ai uitat parola?</a>
+                    </div>
+                    <input asp-for="Input.Password" type="password" required placeholder="••••••••"
+                           class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-velomain focus:border-velomain outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" />
+                </div>
+
+                <button type="submit" class="w-full py-3.5 bg-velomain hover:bg-velodark text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 mt-8 text-lg">
+                    Autentificare
+                </button>
+            </form>
+
+            <div class="mt-8 text-center">
+                <p class="text-gray-600 text-sm font-medium">
+                    Nu ai un cont?
+                    <a href="/Register" class="text-velomain hover:text-velodark font-bold transition-colors">Creează unul</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

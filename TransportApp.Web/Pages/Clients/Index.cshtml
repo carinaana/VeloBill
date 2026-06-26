@@ -1,0 +1,111 @@
+﻿@page
+@model TransportApp.Web.Pages.Clients.IndexModel
+@{
+    ViewData["Title"] = "Clienți";
+}
+
+<div class="flex justify-between items-center mb-8 mt-4">
+    <h2 class="text-3xl font-extrabold text-velodark tracking-tight">Clienți</h2>
+
+    @if (Model.ActiveCompanyId > 0 && string.IsNullOrEmpty(Model.WarningMessage))
+    {
+        <a asp-page="Create" class="bg-velomain hover:bg-velodark text-white font-bold py-2.5 px-6 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 transform hover:-translate-y-0.5 border-none">
+            + Adaugă Client Nou
+        </a>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(Model.WarningMessage))
+{
+    <div class="bg-velolight border-l-4 border-velomain text-velodark p-6 mb-6 rounded-r-xl shadow-sm flex items-center gap-4">
+        <span class="text-2xl">ℹ️</span>
+        <p class="font-bold text-lg">@Model.WarningMessage</p>
+    </div>
+}
+else
+{
+    <div class="mb-6 bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col md:flex-row gap-4 items-center justify-between">
+        <form method="get" class="flex flex-1 w-full gap-4 items-center">
+            <div class="relative flex-1 max-w-md">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">🔍</span>
+                <input type="text" asp-for="SearchTerm" placeholder="Caută după nume sau CUI..."
+                       class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 outline-none font-bold text-gray-700 focus:ring-2 focus:ring-velomain focus:border-velomain transition-all" />
+            </div>
+
+            <label class="flex items-center gap-2 cursor-pointer ml-4">
+                <input type="checkbox" asp-for="ShowInactive" onchange="this.form.submit()" class="w-5 h-5 rounded text-velomain focus:ring-velomain border-gray-300" />
+                <span class="font-bold text-sm text-gray-600">Arată inactivi</span>
+            </label>
+            @if (!string.IsNullOrEmpty(Model.SearchTerm))
+            {
+                <a asp-page="./Index" class="px-4 py-2.5 text-gray-500 font-bold hover:text-velodark transition-colors">
+                    ✕ Șterge
+                </a>
+            }
+
+            <button type="submit" class="px-6 py-2.5 text-white font-bold rounded-xl shadow-md transition-all hover:opacity-90 hidden md:block bg-velodark ml-auto">
+                Caută
+            </button>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-velolight text-velodark border-b border-velomain/20">
+                    <th class="py-4 px-6 font-bold text-sm uppercase tracking-wider">Nume Client</th>
+                    <th class="py-4 px-6 font-bold text-sm uppercase tracking-wider">Cod Fiscal (CUI)</th>
+                    <th class="py-4 px-6 font-bold text-sm uppercase tracking-wider">Adresă</th>
+                    <th class="py-4 px-6 font-bold text-sm uppercase tracking-wider text-right">Acțiuni</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                @foreach (var client in Model.Clients)
+                {
+                    <tr class="transition-colors @(client.IsActive ? "hover:bg-gray-50" : "bg-gray-50 opacity-70")">
+                        <td class="py-4 px-6 font-bold text-gray-800 align-middle">
+                            @client.Name
+                            @if (!client.IsActive)
+                            {
+                                <span class="ml-2 px-2 py-0.5 bg-gray-200 text-gray-600 rounded-lg text-[10px] font-bold uppercase border border-gray-300">Inactiv</span>
+                            }
+                        </td>
+                        <td class="py-4 px-6 align-middle">
+                            <span class="bg-gray-100 text-gray-600 border border-gray-200 px-2.5 py-1 rounded text-xs font-bold shadow-sm">@client.CUI</span>
+                        </td>
+                        <td class="py-4 px-6 text-gray-600 align-middle">@client.Address</td>
+                        <td class="py-4 px-6 text-right">
+                            <div class="flex justify-end gap-4 text-lg items-center">
+                                @if (client.IsActive)
+                                {
+                                    <a asp-page="./Edit" asp-route-id="@client.Id" class="text-blue-500 hover:text-blue-700 transition-transform hover:scale-110" title="Editează Client">✏️</a>
+
+                                    <a asp-page="./Delete" asp-route-id="@client.Id" asp-route-name="@client.Name" class="text-red-500 hover:text-red-700 transition-transform hover:scale-110" title="Șterge / Dezactivează">🗑️</a>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-page-handler="Activate" asp-route-id="@client.Id" class="inline m-0 p-0">
+                                        <input type="hidden" name="SearchTerm" value="@Model.SearchTerm" />
+                                        <input type="hidden" name="ShowInactive" value="@Model.ShowInactive.ToString()" />
+                                        <button type="submit" class="text-green-600 hover:text-green-800 transition-transform hover:scale-110 font-bold flex items-center gap-1 text-sm bg-green-50 px-3 py-1 rounded-lg border border-green-200" title="Activează">
+                                            ✅ <span class="uppercase">Reactivare</span>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+
+                @if (!Model.Clients.Any())
+                {
+                    <tr>
+                        <td colspan="4" class="py-16 text-center text-gray-400 font-medium text-lg">
+                            @(string.IsNullOrEmpty(Model.SearchTerm) ? "Nu s-au găsit clienți pentru acest spațiu de lucru." : "Nu s-au găsit clienți care să corespundă căutării.")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

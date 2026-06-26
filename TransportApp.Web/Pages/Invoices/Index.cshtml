@@ -1,0 +1,265 @@
+﻿@page
+@model TransportApp.Web.Pages.Invoices.IndexModel
+@{
+    ViewData["Title"] = "Facturi";
+}
+
+@if (Model.HasWorkspaceSelected)
+{
+    <div class="bg-white p-4 rounded-xl shadow-sm border mb-6" style="border-color: #e8bef0;">
+        <form method="get" class="flex flex-col gap-3">
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 items-end">
+                <div class="col-span-2 md:col-span-1">
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Document</label>
+                    <input type="text" asp-for="SearchTerm" placeholder="Serie sau nr..."
+                           class="w-full px-3 py-1.5 text-sm rounded-lg border outline-none focus:ring-1 focus:ring-[#ce31ed] focus:border-[#ce31ed] transition-all" style="border-color: #e8bef0;" />
+                </div>
+                <div class="col-span-2 md:col-span-1 lg:col-span-2">
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Client (Nume/CUI)</label>
+                    <input type="text" asp-for="ClientSearch" placeholder="Caută client..."
+                           class="w-full px-3 py-1.5 text-sm rounded-lg border outline-none focus:ring-1 focus:ring-[#ce31ed] focus:border-[#ce31ed] transition-all" style="border-color: #e8bef0;" />
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Status</label>
+                    <select asp-for="Status" class="w-full px-3 py-1.5 text-sm rounded-lg border outline-none bg-white focus:ring-1 focus:ring-[#ce31ed] focus:border-[#ce31ed] transition-all text-gray-700" style="border-color: #e8bef0;">
+                        <option value="">Toate</option>
+                        <option value="Ciornă">Ciornă</option>
+                        <option value="Emisă">Emisă</option>
+                        <option value="Printată">Printată</option>
+                        <option value="Exportată">Exportată</option>
+                        <option value="Anulată">Anulată</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Valută</label>
+                    <select asp-for="Currency" class="w-full px-3 py-1.5 text-sm rounded-lg border outline-none bg-white focus:ring-1 focus:ring-[#ce31ed] focus:border-[#ce31ed] transition-all text-gray-700" style="border-color: #e8bef0;">
+                        <option value="">Toate</option>
+                        <option value="RON">RON</option>
+                        <option value="EUR">EUR</option>
+                        <option value="USD">USD</option>
+                        <option value="GBP">GBP</option>
+                        <option value="HUF">HUF</option>
+                    </select>
+                </div>
+                <div class="flex gap-2 lg:col-span-2">
+                    <div class="w-1/2">
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">De la</label>
+                        <input type="date" asp-for="StartDate" class="w-full px-2 py-1.5 text-sm rounded-lg border outline-none focus:ring-1 focus:ring-[#ce31ed] focus:border-[#ce31ed]" style="border-color: #e8bef0;" />
+                    </div>
+                    <div class="w-1/2">
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Până la</label>
+                        <input type="date" asp-for="EndDate" class="w-full px-2 py-1.5 text-sm rounded-lg border outline-none focus:ring-1 focus:ring-[#ce31ed] focus:border-[#ce31ed]" style="border-color: #e8bef0;" />
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <div class="w-1/2">
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Min</label>
+                        <input type="number" step="0.01" asp-for="MinAmount" placeholder="0" class="w-full px-2 py-1.5 text-sm rounded-lg border outline-none focus:ring-1 focus:ring-[#ce31ed] focus:border-[#ce31ed]" style="border-color: #e8bef0;" />
+                    </div>
+                    <div class="w-1/2">
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">Max</label>
+                        <input type="number" step="0.01" asp-for="MaxAmount" placeholder="Max" class="w-full px-2 py-1.5 text-sm rounded-lg border outline-none focus:ring-1 focus:ring-[#ce31ed] focus:border-[#ce31ed]" style="border-color: #e8bef0;" />
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-between items-center border-t pt-3 mt-1" style="border-color: #f3dcf7;">
+                <a asp-page-handler="DownloadEFacturaZip"
+                   asp-route-SearchTerm="@Model.SearchTerm"
+                   asp-route-ClientSearch="@Model.ClientSearch"
+                   asp-route-StartDate="@Model.StartDate?.ToString("yyyy-MM-dd")"
+                   asp-route-EndDate="@Model.EndDate?.ToString("yyyy-MM-dd")"
+                   asp-route-MinAmount="@Model.MinAmount"
+                   asp-route-MaxAmount="@Model.MaxAmount"
+                   asp-route-Currency="@Model.Currency"
+                   asp-route-Status="@Model.Status"
+                   class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-bold border transition-all hover:shadow-sm"
+                   style="border-color: #ce31ed; color: #6f1880;">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                    </svg>
+                    Descarcă e-Factura ZIP
+                </a>
+                <div class="flex gap-2">
+                    <a asp-page="./Index" class="px-4 py-1.5 rounded-lg text-sm font-bold text-gray-500 hover:bg-gray-50 transition-colors border" style="border-color: #e8bef0;">
+                        Reset
+                    </a>
+                    <button type="submit" class="px-5 py-1.5 rounded-lg text-sm text-white font-bold shadow-sm hover:shadow transition-all" style="background-color: #6f1880;">
+                        Filtrează
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+}
+
+<div class="max-w-7xl mx-auto mt-10 mb-20">
+    <div class="flex justify-between items-center mb-8">
+        <div>
+            <h2 class="text-3xl font-extrabold tracking-tight" style="color: #6f1880;">Facturi</h2>
+            <p class="text-gray-500 mt-1">Gestionează toate documentele emise.</p>
+        </div>
+        @if (Model.HasWorkspaceSelected)
+        {
+            <a asp-page="./CreateSelection" class="text-white font-bold py-3 px-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200" style="background-color: #ce31ed;">
+                + Crează Factură
+            </a>
+        }
+    </div>
+
+    @if (!Model.HasWorkspaceSelected)
+    {
+        <div class="text-center py-20 bg-white rounded-2xl shadow-xl border mt-8" style="border-color: #e8bef0;">
+            <div class="text-6xl mb-4">🏢</div>
+            <h3 class="text-2xl font-bold" style="color: #6f1880;">Niciun Spațiu de Lucru Selectat</h3>
+            <p class="text-gray-500 mt-2 text-lg">Selectează o companie din meniul de sus pentru a vizualiza și gestiona facturile.</p>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="mb-6 p-4 rounded-xl text-white font-bold shadow-md bg-red-500">
+                ⚠ @Model.ErrorMessage
+            </div>
+        }
+
+        <div class="bg-white rounded-2xl shadow-xl border overflow-hidden" style="border-color: #e8bef0;">
+            <div class="overflow-x-auto pb-32">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 border-b" style="border-color: #e8bef0;">
+                            <th class="py-4 px-6 font-bold text-sm uppercase tracking-wider text-gray-500">Document</th>
+                            <th class="py-4 px-6 font-bold text-sm uppercase tracking-wider text-gray-500">Client</th>
+                            <th class="py-4 px-6 font-bold text-sm uppercase tracking-wider text-gray-500">Data Emiterii</th>
+                            <th class="py-4 px-6 font-bold text-sm uppercase tracking-wider text-gray-500 text-right">Total</th>
+                            <th class="py-4 px-6 font-bold text-sm uppercase tracking-wider text-gray-500 text-center">Status</th>
+                            <th class="py-4 px-6 font-bold text-sm uppercase tracking-wider text-gray-500 text-right">Acțiuni</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @if (!Model.Invoices.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="py-12 text-center text-gray-500 font-medium">
+                                    Nicio factură găsită. Apasă "+ Crează Factură" pentru a emite primul document.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var invoice in Model.Invoices)
+                            {
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="py-4 px-6 font-bold text-gray-800">
+                                        <span style="color: #6f1880;">@invoice.Series</span>
+                                        <span>@invoice.Number.ToString("D4")</span>
+                                    </td>
+                                    <td class="py-4 px-6 font-medium text-gray-600">@invoice.ClientName</td>
+                                    <td class="py-4 px-6 text-gray-500 text-sm">@invoice.IssueDate.ToString("dd MMM yyyy")</td>
+
+                                    <td class="py-4 px-6 text-right">
+                                        <div class="font-bold text-base" style="color: #ce31ed;">
+                                            @invoice.TotalAmount.ToString("N2") @invoice.Currency
+                                        </div>
+                                        <div class="text-[11px] font-bold text-gray-400 mt-1 uppercase tracking-wide">
+                                            Net: @invoice.TotalNetAmount.ToString("N2") | TVA: @invoice.TotalVAT.ToString("N2")
+                                        </div>
+                                    </td>
+
+                                    <td class="py-4 px-6 text-center">
+                                        <div class="flex items-center justify-center gap-1">
+                                            @{
+                                                string badgeClasses = "px-3 py-1 rounded-lg text-[11px] font-bold border tracking-wide uppercase ";
+                                                string inlineStyle = "";
+                                                var st = invoice.Status?.ToLower() ?? "";
+
+                                                if (st == "ciornă")
+                                                {
+                                                    badgeClasses += "bg-gray-100 text-gray-600 border-gray-200";
+                                                }
+                                                else if (st == "anulată")
+                                                {
+                                                    badgeClasses += "bg-red-50 text-red-600 border-red-200";
+                                                }
+                                                else if (st.Contains("printată") || st.Contains("exportată"))
+                                                {
+                                                    inlineStyle = "background-color: #fdf0ff; color: #6f1880; border-color: #ce31ed;";
+                                                }
+                                                else
+                                                {
+                                                    badgeClasses += "bg-green-50 text-green-700 border-green-200";
+                                                }
+                                            }
+                                            <span class="@badgeClasses" style="@inlineStyle">
+                                                @invoice.Status
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6 text-right">
+                                        <div class="flex justify-end gap-3 text-lg items-center">
+                                            @if (invoice.Status == "Anulată")
+                                            {
+                                                <span class="text-[11px] font-bold text-red-600 bg-red-50 px-2 py-1 rounded border border-red-200 uppercase tracking-wider">Anulată</span>
+                                            }
+                                            else
+                                            {
+                                                @if (invoice.Status!.Contains("Printată") || invoice.Status.Contains("Exportată"))
+                                                {
+                                                    <a asp-page="./Edit" asp-route-id="@invoice.Id" class="text-blue-500 hover:text-blue-700 transition-transform hover:scale-110" title="Editează Factură"
+                                                       onclick="confirmAction(event, 'Factură @invoice.Status!', 'Această factură a fost deja @invoice.Status. Editarea poate genera discrepanțe în documentele deja emise. Ești sigur că vrei să continui?', 'Da, editează oricum', 'warning')">
+                                                        ✏️
+                                                    </a>
+                                                }
+                                                else
+                                                {
+                                                    <a asp-page="./Edit" asp-route-id="@invoice.Id" class="text-blue-500 hover:text-blue-700 transition-transform hover:scale-110" title="Editează Factură">✏️</a>
+                                                }
+
+                                                @if (invoice.Status == "Ciornă")
+                                                {
+                                                    <form method="post" asp-page-handler="Delete" asp-route-id="@invoice.Id" class="inline m-0 p-0">
+                                                        <input type="hidden" name="SearchTerm" value="@Model.SearchTerm" />
+                                                        <button type="submit" onclick="confirmAction(event, 'Șterge Ciornă?', 'Această ciornă va fi ștearsă definitiv.', 'Da, șterge', 'danger')" class="text-red-500 hover:text-red-700 transition-transform hover:scale-110" title="Șterge Ciornă">🗑️</button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <form method="post" asp-page-handler="Cancel" asp-route-id="@invoice.Id" class="inline m-0 p-0">
+                                                        <input type="hidden" name="SearchTerm" value="@Model.SearchTerm" />
+                                                        <button type="submit" onclick="confirmAction(event, 'Anulează Factura?', 'Această acțiune este IREVERSIBILĂ! Documentul va fi marcat ca ANULAT pentru a păstra seria validă.', 'Da, anulează factura', 'warning')" class="text-orange-500 hover:text-orange-700 transition-transform hover:scale-110" title="Anulează Factura">🚫</button>
+                                                    </form>
+
+                                                    <div class="relative inline-block ml-2 cursor-pointer group transition-transform hover:scale-110">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5" style="color: #6f1880;" title="Opțiuni Export">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                                        </svg>
+                                                        <div class="hidden group-hover:block absolute right-0 w-max min-w-[140px] bg-white border rounded-xl shadow-xl z-50 overflow-hidden" style="border-color: #e8bef0;">
+                                                            <a asp-page-handler="DownloadPdf" asp-route-id="@invoice.Id"
+                                                               onclick="setTimeout(() => window.location.reload(), 1500);"
+                                                               class="block px-3 py-2 hover:bg-purple-50 text-[13px] text-gray-700 whitespace-nowrap">📄 Descarcă PDF</a>
+
+                                                            @if (invoice.IsRomanianClient)
+                                                            {
+                                                                <a asp-page-handler="DownloadEFactura" asp-route-id="@invoice.Id"
+                                                                   onclick="setTimeout(() => window.location.reload(), 1500);"
+                                                                   class="block px-3 py-2 hover:bg-purple-50 text-[13px] text-gray-700 whitespace-nowrap">🇷🇴 e-Factura XML</a>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span class="block px-3 py-2 text-[13px] text-gray-300 cursor-not-allowed whitespace-nowrap" title="e-Factura este disponibilă doar pentru clienți cu CUI românesc (prefix RO)">🇷🇴 e-Factura XML</span>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                }
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

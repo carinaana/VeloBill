@@ -1,0 +1,446 @@
+This file is a merged representation of a subset of the codebase, containing files not matching ignore patterns, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of a subset of the repository's contents that is considered the most important context.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching these patterns are excluded: bin/, obj/, packages/, .vs/, .git/, Migrations/, .dll, .exe, .png, .jpg
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+Entities/ApplicationUser.cs
+Entities/Client.cs
+Entities/Company.cs
+Entities/CompanySetting.cs
+Entities/Invoice.cs
+Entities/InvoiceItem.cs
+Entities/InvoiceSeries.cs
+Entities/Route.cs
+Entities/RouteTariff.cs
+Entities/Service.cs
+Entities/UserCompany.cs
+Interfaces/IInvoiceExportService.cs
+Interfaces/IRouteCalculatorService.cs
+TransportApp.Core.csproj
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="Entities/ApplicationUser.cs">
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Identity;
+
+namespace TransportApp.Core.Entities
+{
+    public class ApplicationUser : IdentityUser
+    {
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+
+        // Relația cu companiile pe care le administrează acest user
+        public ICollection<UserCompany> UserCompanies { get; set; } = new List<UserCompany>();
+    }
+}
+</file>
+
+<file path="Entities/Client.cs">
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace TransportApp.Core.Entities
+{
+    public class Client
+    {
+        public int Id { get; set; }
+        public int CompanyId { get; set; } // legatura cu compania cu care colaboreaza
+
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Tax ID (CUI) is required.")]
+        [RegularExpression(@"^[a-zA-Z]{0,2}\d+$", ErrorMessage = "Invalid Tax ID. It can contain up to 2 letters at the beginning, followed only by digits (e.g., RO123456, 123456).")]
+        [StringLength(20, ErrorMessage = "Tax ID is too long.")]
+        public string CUI { get; set; } = string.Empty;
+
+        public string Address { get; set; } = string.Empty;
+
+        public string? TradeRegisterNumber { get; set; } // Nr. Reg. Com. (ex: J12/345/2026)
+
+        [RegularExpression(@"^[a-zA-Z]{2}\d{2}[a-zA-Z0-9]{11,30}$", ErrorMessage = "Invalid IBAN. It must start with 2 letters, followed by 2 digits, and contain alphanumeric characters without spaces.")]
+        public string? BankAccount { get; set; }         // IBAN
+
+        public string? BankName { get; set; }            // Banca
+
+        [Phone(ErrorMessage = "Invalid phone number format.")]
+        [RegularExpression(@"^\+?[0-9\s\-]{8,15}$", ErrorMessage = "Invalid phone number. Use only digits, spaces, hyphens, and an optional '+' at the beginning.")]
+        public string? PhoneNumber { get; set; }         // Telefon
+
+        [RegularExpression(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", ErrorMessage = "Invalid email address (e.g., name@domain.com).")]
+        public string? Email { get; set; }               // Email opțional
+
+        public bool IsActive { get; set; } = true; // Implicit, orice client nou este activ
+
+        public Company? Company { get; set; }
+        public ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
+    }
+}
+</file>
+
+<file path="Entities/Company.cs">
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
+
+namespace TransportApp.Core.Entities
+{
+    public class Company
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Tax ID (CUI) is required.")]
+        [RegularExpression(@"^[a-zA-Z]{0,2}\d+$", ErrorMessage = "Invalid Tax ID. It can contain up to 2 letters at the beginning, followed only by digits (e.g., RO123456, 123456).")]
+        [StringLength(20, ErrorMessage = "Tax ID is too long.")]
+        public string CUI { get; set; } = string.Empty;
+
+        public string Address { get; set; } = string.Empty;
+        public string? TradeRegisterNumber { get; set; }
+
+        [RegularExpression(@"^[a-zA-Z]{2}\d{2}[a-zA-Z0-9]{11,30}$", ErrorMessage = "Invalid IBAN. It must start with 2 letters, followed by 2 digits, and contain alphanumeric characters without spaces.")]
+        public string? BankAccount { get; set; }
+
+        public string? BankName { get; set; }
+
+        [Phone(ErrorMessage = "Invalid phone number format.")]
+        [RegularExpression(@"^\+?[0-9\s\-]{8,15}$", ErrorMessage = "Invalid phone number. Use only digits, spaces, hyphens, and an optional '+' at the beginning.")]
+        public string? PhoneNumber { get; set; }
+
+        [RegularExpression(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", ErrorMessage = "Invalid email address (e.g., name@domain.com).")]
+        public string? Email { get; set; }
+
+        [NotMapped]
+        public string? Role { get; set; }
+
+        public ICollection<Client> Clients { get; set; } = new List<Client>();
+        public ICollection<Service> Services { get; set; } = new List<Service>();
+        public ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
+        [JsonIgnore]
+        public ICollection<UserCompany> UserCompanies { get; set; } = new List<UserCompany>();
+    }
+}
+</file>
+
+<file path="Entities/CompanySetting.cs">
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace TransportApp.Core.Entities
+{
+    public class CompanySetting
+    {
+        public int Id { get; set; }
+        public int CompanyId { get; set; }
+        public Company? Company { get; set; }
+
+        // Când se calculează o rută, se înmulțesc km cu această valoare
+        public decimal DefaultPricePerKm { get; set; } = 0.00m;
+    }
+}
+</file>
+
+<file path="Entities/Invoice.cs">
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace TransportApp.Core.Entities
+{
+    public class Invoice
+    {
+        public int Id { get; set; }
+        public int CompanyId { get; set; }
+        public int ClientId { get; set; }
+
+        public string Series { get; set; } = string.Empty;
+        public int Number { get; set; }
+        public DateTime IssueDate { get; set; } = DateTime.Now;
+        public DateTime DueDate { get; set; } = DateTime.Now.AddDays(15);
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal TotalNetAmount { get; set; }
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal TotalAmount { get; set; }
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal TotalVAT { get; set; }
+        public string Status { get; set; } = "Draft"; // Ex: Draft, Emisa, Anulata
+        public string Currency { get; set; } = "RON"; // "RON", "EUR", "USD", etc.
+        public decimal ExchangeRate { get; set; } = 1m; // 1 for RON, e.g., 4.97 for EUR
+
+        public bool IsReverseVat { get; set; } = false; // Taxare inversă
+        public bool IsIntraCommunityVat { get; set; } = false; // TVA Intracomunitar
+        public bool IsCashAccountingVat { get; set; } = false; // TVA la încasare
+
+        public bool IsPrinted { get; set; } = false;  // Va deveni true când descarci PDF-ul
+        public bool IsExported { get; set; } = false; // Va deveni true când generezi XML-ul
+
+        public string? PreparedBy { get; set; } // Adăugat: Întocmit de
+        public string? Notes { get; set; }      // Adăugat: Observații factură
+
+        public Company? Company { get; set; }
+        public Client? Client { get; set; }
+        public ICollection<InvoiceItem> InvoiceItems { get; set; } = new List<InvoiceItem>();
+    }
+}
+</file>
+
+<file path="Entities/InvoiceItem.cs">
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace TransportApp.Core.Entities
+{
+    public class InvoiceItem
+    {
+        public int Id { get; set; }
+        public int InvoiceId { get; set; }
+        public int? ServiceId { get; set; }
+
+        public decimal Quantity { get; set; }
+        public decimal UnitPrice { get; set; }
+        public string Description { get; set; } = string.Empty; // e.g., Route details
+        public decimal VatPercentage { get; set; } = 21m; // Ex: 21 for standard VAT
+        public decimal TotalPrice { get; set; }
+        public string ItemType { get; set; } = "Route"; // Poate fi "Route" sau "Service"
+
+        public string UnitOfMeasure { get; set; } = "km"; // "km" sau "valoric"
+
+        public Invoice? Invoice { get; set; }
+        public Service? Service { get; set; }
+
+
+        public Route? Route { get; set; }
+    }
+}
+</file>
+
+<file path="Entities/InvoiceSeries.cs">
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace TransportApp.Core.Entities
+{
+    public class InvoiceSeries
+    {
+        public int Id { get; set; }
+        public int CompanyId { get; set; }
+        public Company? Company { get; set; }
+
+        public string Prefix { get; set; } = string.Empty; // ex: "FVL"
+        public int StartNumber { get; set; } // ex: 1
+        public int EndNumber { get; set; } // ex: 1000
+        public int CurrentNumber { get; set; } // ex: 45 (ultimul folosit)
+
+        public bool IsActive { get; set; } = true;
+        public bool IsDefault { get; set; } = false; // Dacă e seria implicită bifată la facturare
+    }
+}
+</file>
+
+<file path="Entities/Route.cs">
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace TransportApp.Core.Entities
+{
+    public class Route
+    {
+        public int Id { get; set; }
+        public int InvoiceItemId { get; set; } 
+        public string StartPoint { get; set; } = string.Empty; 
+        public string EndPoint { get; set; } = string.Empty;   
+        public decimal DistanceKm { get; set; }
+
+        public InvoiceItem? InvoiceItem { get; set; }
+    }
+}
+</file>
+
+<file path="Entities/RouteTariff.cs">
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace TransportApp.Core.Entities
+{
+    public class RouteTariff
+    {
+        public int Id { get; set; }
+        public int CompanyId { get; set; }
+        public Company? Company { get; set; }
+
+        public string Currency { get; set; } = "RON"; // ex: RON, EUR, USD
+        public decimal PricePerKm { get; set; } // ex: 1.20
+    }
+}
+</file>
+
+<file path="Entities/Service.cs">
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace TransportApp.Core.Entities
+{
+    public class Service
+    {
+        public int Id { get; set; }
+        public int CompanyId { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+        public decimal FixedPrice { get; set; }
+        public bool IsTax { get; set; } // Pentru a delimita taxele de drum/diverse de serviciul de transport efectiv
+        public string Currency { get; set; } = "RON";
+
+        public Company? Company { get; set; }
+    }
+}
+</file>
+
+<file path="Entities/UserCompany.cs">
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Text.Json.Serialization;
+
+namespace TransportApp.Core.Entities
+{
+    public class UserCompany
+    {
+        public string UserId { get; set; } = string.Empty;
+        [JsonIgnore]
+        public ApplicationUser User { get; set; }
+
+        public int CompanyId { get; set; }
+        public Company Company { get; set; }
+        public string Role { get; set; } = "Owner"; // Valorile pot fi: "Owner", "Admin", "Operator"
+    }
+}
+</file>
+
+<file path="Interfaces/IInvoiceExportService.cs">
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using TransportApp.Core.Entities;
+
+namespace TransportApp.Core.Interfaces
+{
+    public interface IInvoiceExportService
+    {
+        byte[] GeneratePdf(Invoice invoice);
+        string GenerateSagaXml(Invoice invoice);
+        string GenerateEFacturaXml(Invoice invoice);
+    }
+}
+</file>
+
+<file path="Interfaces/IRouteCalculatorService.cs">
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace TransportApp.Core.Interfaces
+{
+    public interface IRouteCalculatorService
+    {
+        Task<decimal> CalculateDistanceKmAsync(string startPoint, string endPoint);
+    }
+}
+</file>
+
+<file path="TransportApp.Core.csproj">
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="8.0.24" />
+  </ItemGroup>
+
+</Project>
+</file>
+
+</files>

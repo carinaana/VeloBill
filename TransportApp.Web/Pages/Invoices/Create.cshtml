@@ -1,0 +1,648 @@
+﻿@page
+@model TransportApp.Web.Pages.Invoices.CreateModel
+@{
+    ViewData["Title"] = Model.Type == "international" ? "Factură Internațională Nouă" : "Factură Internă Nouă";
+}
+
+<div class="max-w-6xl mx-auto mt-10 mb-20">
+    <input type="hidden" id="jwtToken" value="@(User.Claims.FirstOrDefault(c => c.Type == "jwt_token")?.Value)" />
+    <input type="hidden" id="tariffPrice" value="@Model.CurrentTariffPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+    <div id="tariffsContainer" class="hidden">
+        @foreach (var t in Model.AllTariffs)
+        {
+            <input type="hidden" data-currency="@t.Currency" value="@t.PricePerKm.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+        }
+    </div>
+
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h2 class="text-3xl font-extrabold tracking-tight" style="color: #6f1880;">@ViewData["Title"]</h2>
+            <p class="text-gray-500 mt-1">Completează detaliile de transport și servicii mai jos.</p>
+        </div>
+        <a asp-page="./CreateSelection" class="text-gray-500 hover:text-gray-800 font-bold transition-colors">
+            &larr; Schimbă Valuta
+        </a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="mb-6 p-4 rounded-xl text-white font-bold shadow-md" style="background-color: #ce31ed;">
+            ⚠ Eroare: @Model.ErrorMessage
+        </div>
+    }
+
+    <form method="post" id="invoiceForm">
+        <input type="hidden" asp-for="Type" />
+        <input type="hidden" asp-for="Input.ClientId" id="hiddenClientId" />
+
+        <div class="bg-white rounded-2xl shadow-xl border p-8 mb-8" style="border-color: #e8bef0;">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+
+                <div class="md:col-span-4 flex items-end gap-4">
+                    <div class="flex-grow">
+                        <label class="block text-sm font-bold mb-2" style="color: #6f1880;">Client *</label>
+                        <input type="text" id="displayClientName" readonly placeholder="-- Niciun client selectat --"
+                               class="w-full px-4 py-3 rounded-xl border outline-none bg-gray-100 font-bold text-gray-800 cursor-not-allowed focus:ring-[#ce31ed] focus:border-[#ce31ed]" style="border-color: #e8bef0;" required />
+                    </div>
+                    <button type="button" onclick="openClientModal()" class="px-6 py-3 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all" style="background-color: #6f1880; height: 50px;">
+                        👤 Deschide Lista de Clienți
+                    </button>
+                </div>
+
+                <div>
+                    <label asp-for="Input.Series" class="block text-sm font-bold mb-2" style="color: #6f1880;">Serie *</label>
+                    <select asp-for="Input.Series" id="seriesSelect" onchange="updateInvoiceNumber()" required
+                            class="w-full px-4 py-3 rounded-xl border outline-none transition-all bg-gray-50 focus:bg-white font-bold text-gray-800 uppercase focus:ring-2 focus:ring-[#ce31ed] focus:border-[#ce31ed]"
+                            style="border-color: #e8bef0;">
+                        @if (!Model.ActiveSeries.Any())
+                        {
+                            <option value="">-- Nicio Serie --</option>
+                        }
+                        else
+                        {
+                            @foreach (var s in Model.ActiveSeries)
+                            {
+                                var nextNum = Math.Max(s.StartNumber, s.CurrentNumber + 1);
+                                if (s.IsDefault)
+                                {
+                                    <option value="@s.Prefix" data-nextnumber="@nextNum" selected>@s.Prefix</option>
+                                }
+                                else
+                                {
+                                    <option value="@s.Prefix" data-nextnumber="@nextNum">@s.Prefix</option>
+                                }
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-gray-400">Număr Factură</label>
+                    <input id="invoiceNumberDisplay" readonly value=""
+                           class="w-full px-4 py-3 rounded-xl border outline-none bg-gray-100 font-bold text-gray-600 cursor-not-allowed focus:ring-[#ce31ed] focus:border-[#ce31ed]"
+                           style="border-color: #e8bef0;" />
+                </div>
+                <div>
+                    <label asp-for="Input.IssueDate" class="block text-sm font-bold mb-2" style="color: #6f1880;">Data Emiterii *</label>
+                    <input asp-for="Input.IssueDate" type="date" required class="w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="border-color: #e8bef0; focus-ring-color: #ce31ed;" />
+                </div>
+                <div>
+                    <label asp-for="Input.DueDate" class="block text-sm font-bold mb-2" style="color: #6f1880;">Data Scadenței *</label>
+                    <input asp-for="Input.DueDate" type="date" required class="w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="border-color: #e8bef0; focus-ring-color: #ce31ed;" />
+                </div>
+                <div>
+                    <label asp-for="Input.Currency" class="block text-sm font-bold mb-2" style="color: #6f1880;">Valută</label>
+                    @if (Model.Type == "domestic")
+                    {
+                        <input asp-for="Input.Currency" readonly class="w-full px-4 py-3 rounded-xl border outline-none bg-gray-100 font-bold text-gray-600 cursor-not-allowed focus:ring-[#ce31ed] focus:border-[#ce31ed]" style="border-color: #e8bef0;" value="RON" />
+                    }
+                    else
+                    {
+                        <select asp-for="Input.Currency" id="invoiceCurrency" onchange="updateTariffPrice()" class="w-full px-4 py-3 rounded-xl border outline-none bg-gray-50 focus:bg-white font-bold text-gray-800 uppercase focus:ring-2 focus:ring-[#ce31ed] focus:border-[#ce31ed]" style="border-color: #e8bef0;">
+                            <option value="EUR">EUR</option>
+                            <option value="USD">USD</option>
+                            <option value="GBP">GBP</option>
+                            <option value="HUF">HUF</option>
+                        </select>
+                    }
+                </div>
+                <div class="md:col-span-3">
+                    <label asp-for="Input.ExchangeRate" class="block text-sm font-bold mb-2" style="color: #6f1880;">Curs Valutar (@Model.Input.Currency la RON)</label>
+                    <input asp-for="Input.ExchangeRate" type="number" step="0.0001" class="w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-bold text-gray-800 @(Model.Type == "domestic" ? "bg-gray-100 cursor-not-allowed" : "")" style="border-color: #e8bef0; focus-ring-color: #ce31ed;" readonly="@(Model.Type == "domestic")" />
+                </div>
+
+                <div class="md:col-span-4 mt-4 pt-4 border-t" style="border-color: #e8bef0;">
+                    <div class="flex flex-wrap gap-6 mb-6">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" asp-for="Input.IsReverseVat" id="chkExempt" onchange="handleVatLock()" class="w-5 h-5 rounded text-purple-600 focus:ring-purple-500" />
+                            <span class="font-bold text-gray-700">Scutit cu drept de deducere</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" asp-for="Input.IsIntraCommunityVat" id="chkReverse" onchange="handleVatLock()" class="w-5 h-5 rounded text-purple-600 focus:ring-purple-500" />
+                            <span class="font-bold text-gray-700">Taxare inversă</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" asp-for="Input.IsCashAccountingVat" class="w-5 h-5 rounded text-purple-600 focus:ring-purple-500" />
+                            <span class="font-bold text-gray-700">TVA la încasare</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label asp-for="Input.PreparedBy" class="block text-sm font-bold mb-2" style="color: #6f1880;">Întocmit de</label>
+                            <input asp-for="Input.PreparedBy" placeholder="Ex: Nume Prenume / CNP..." class="w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="border-color: #e8bef0; focus-ring-color: #ce31ed;" />
+                        </div>
+                        <div>
+                            <label asp-for="Input.Notes" class="block text-sm font-bold mb-2" style="color: #6f1880;">Observații factură</label>
+                            <input asp-for="Input.Notes" placeholder="Informații auto, cursa..." class="w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="border-color: #e8bef0; focus-ring-color: #ce31ed;" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-xl border overflow-hidden" style="border-color: #e8bef0;">
+            <div class="p-6 text-white flex justify-between items-center" style="background-color: #6f1880;">
+                <h3 class="text-xl font-bold">Articole Factură</h3>
+                <div class="flex gap-3">
+                    <button type="button" onclick="openCatalogModal()" class="px-4 py-2 bg-purple-500 text-white border border-purple-400 rounded-lg font-bold shadow-sm hover:bg-purple-400 transition-all flex items-center gap-2">
+                        <span>📖</span> Deschide Catalogul
+                    </button>
+                    <button type="button" onclick="addRow()" class="px-4 py-2 bg-white rounded-lg font-bold shadow-sm hover:shadow-md transition-all flex items-center gap-2" style="color: #6f1880;">
+                        <span>+</span> Articol Manual
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-0 overflow-x-auto">
+                <table class="w-full text-left border-collapse" id="itemsTable">
+                    <thead>
+                        <tr class="bg-gray-50 border-b" style="border-color: #e8bef0;">
+                            <th class="py-4 px-3 font-bold text-sm uppercase text-gray-500 w-[15%]">Tip</th>
+                            <th class="py-4 px-3 font-bold text-sm uppercase text-gray-500 w-[30%]">Detalii</th>
+                            <th class="py-4 px-2 font-bold text-[11px] uppercase text-gray-400 text-center w-[7%]">U.M.</th>
+                            <th class="py-4 px-2 font-bold text-sm uppercase text-gray-500 text-center w-[12%]">Cant.</th>
+                            <th class="py-4 px-2 font-bold text-sm uppercase text-gray-500 text-right w-[15%]">Preț</th>
+                            <th class="py-4 px-2 font-bold text-sm uppercase text-gray-500 text-right w-[9%]">TVA %</th>
+                            <th class="py-4 px-4 font-bold text-sm uppercase text-gray-500 text-right w-[12%]">Val. Netă</th>
+                            <th class="py-4 px-2 text-center w-10"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsBody" class="divide-y divide-gray-100">
+                    </tbody>
+                    <tfoot class="bg-gray-50 border-t-2" style="border-color: #ce31ed;">
+                        <tr>
+                            <td colspan="5"></td>
+                            <td class="py-4 px-4 text-right font-bold text-gray-600">Subtotal (Net):</td>
+                            <td class="py-4 px-6 text-right font-bold text-gray-800 text-lg" id="grandNet">0.00</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td colspan="5"></td>
+                            <td class="py-2 px-4 text-right font-bold text-gray-500">Total TVA:</td>
+                            <td class="py-2 px-6 text-right font-bold text-gray-600" id="grandVat">0.00</td>
+                            <td></td>
+                        </tr>
+                        <tr class="border-t" style="border-color: #e8bef0;">
+                            <td colspan="5"></td>
+                            <td class="py-4 px-4 text-right font-extrabold text-xl" style="color: #6f1880;">TOTAL:</td>
+                            <td class="py-4 px-6 text-right">
+                                <div class="font-extrabold text-2xl" style="color: #ce31ed;" id="grandTotal">0.00</div>
+                                <div id="grandTotalRon" class="text-xs font-bold text-gray-400 mt-1 hidden tracking-wide"></div>
+                            </td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="flex items-center justify-between pt-6 px-6 pb-6 border-t border-gray-100 mt-8">
+                <a asp-page="./Index" class="px-6 py-3 border border-gray-300 text-gray-600 font-bold rounded-xl hover:bg-gray-50 transition-colors">
+                    Anulează
+                </a>
+                <div class="flex gap-4">
+                    <button type="submit" name="InvoiceStatus" value="Ciornă" class="px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold rounded-xl shadow-sm transition-all">
+                        💾 Salvează ca Ciornă
+                    </button>
+                    <button type="submit" name="InvoiceStatus" value="Emisă" class="px-8 py-3 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all" style="background-color: #ce31ed;">
+                        ✅ Emite Factura
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="catalogModal" class="fixed inset-0 z-50 hidden bg-gray-900 bg-opacity-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden" style="border: 2px solid #ce31ed;">
+                <div class="p-5 flex justify-between items-center text-white" style="background-color: #6f1880;">
+                    <h3 class="text-xl font-bold">Selectează Articol din Catalog</h3>
+                    <button type="button" onclick="closeCatalogModal()" class="text-white hover:text-gray-300 font-bold text-2xl leading-none">&times;</button>
+                </div>
+                <div class="p-6 max-h-[60vh] overflow-y-auto">
+                    @if (!Model.CatalogServices.Any())
+                    {
+                        <div class="text-center text-gray-500 py-8">Catalogul tău este gol. Adaugă servicii din Workspace Settings.</div>
+                    }
+                    else
+                    {
+                        <div class="grid grid-cols-1 gap-3">
+                            @foreach (var item in Model.CatalogServices)
+                            {
+                                var isTaxJs = item.IsTax.ToString().ToLower();
+                                <div class="catalog-item flex justify-between items-center p-4 rounded-xl border hover:bg-purple-50 cursor-pointer transition-colors group"
+                                     style="border-color: #e8bef0;"
+                                     data-currency="@item.Currency"
+                                     onclick="selectCatalogItem('@item.Name', @item.FixedPrice.ToString(System.Globalization.CultureInfo.InvariantCulture), '@item.Currency', @isTaxJs)">
+                                    <div>
+                                        <h4 class="font-bold text-gray-800 group-hover:text-purple-700" style="color: #6f1880;">@item.Name</h4>
+                                        <span class="text-xs font-bold text-gray-500 uppercase mt-1">@(item.IsTax ? "Taxă (TVA 0% sau Inclus)" : "Serviciu standard")</span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="font-bold text-lg" style="color: #ce31ed;">@item.FixedPrice.ToString("N2")</span>
+                                        <span class="text-sm font-bold text-gray-500">@item.Currency</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div id="clientModal" class="fixed inset-0 z-50 hidden bg-gray-900 bg-opacity-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden" style="border: 2px solid #ce31ed;">
+                <div class="p-5 flex justify-between items-center text-white" style="background-color: #6f1880;">
+                    <h3 class="text-xl font-bold">Selectează Client</h3>
+                    <button type="button" onclick="closeClientModal()" class="text-white hover:text-gray-300 font-bold text-2xl leading-none">&times;</button>
+                </div>
+
+                <div class="p-4 border-b border-gray-100 bg-gray-50">
+                    <input type="text" id="clientSearchInput" onkeyup="filterClients()" placeholder="🔍 Caută după nume sau CUI..."
+                           class="w-full px-4 py-2 rounded-xl border outline-none focus:ring-2 focus:ring-[#ce31ed] focus:border-[#ce31ed] transition-all" style="border-color: #e8bef0;" />
+                </div>
+
+                <div class="p-4 max-h-[50vh] overflow-y-auto" id="clientListContainer">
+                    @if (!Model.ClientOptions.Any())
+                    {
+                        <div class="text-center text-gray-500 py-8">Nu ai adăugat niciun client în acest Workspace.</div>
+                    }
+                    else
+                    {
+                        <div class="grid grid-cols-1 gap-2">
+                            @foreach (var c in Model.ClientOptions)
+                            {
+                                var rawName = c.Text.Split(" (")[0];
+                                var rawCui = c.Text.Contains("(") ? c.Text.Split(" (")[1].Replace(")", "") : "";
+
+                                <div class="client-modal-item flex justify-between items-center p-3 rounded-xl border border-transparent hover:border-[#e8bef0] hover:bg-purple-50 cursor-pointer transition-colors"
+                                     onclick="selectClient('@c.Value', '@rawName.Replace("'", "\\'")', '@rawCui')">
+                                    <div>
+                                        <h4 class="font-bold text-gray-800 client-name">@rawName</h4>
+                                    </div>
+                                    <div>
+                                        <span class="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs font-bold client-cui">CUI: @rawCui</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        let rowIdx = 0;
+        const initialInvoiceItems = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Input.Items ?? new List<TransportApp.Web.Pages.Invoices.CreateModel.InvoiceItemInput>()));
+
+        // --- FUNCȚII PENTRU MODALUL DE CLIENȚI ---
+        function openClientModal() {
+            document.getElementById('clientModal').classList.remove('hidden');
+            document.getElementById('clientSearchInput').focus();
+        }
+        function closeClientModal() {
+            document.getElementById('clientModal').classList.add('hidden');
+        }
+        function selectClient(id, name, cui) {
+            document.getElementById('hiddenClientId').value = id;
+            document.getElementById('displayClientName').value = name + " (CUI: " + cui + ")";
+            closeClientModal();
+        }
+        function filterClients() {
+            let input = document.getElementById('clientSearchInput').value.toLowerCase();
+            let items = document.querySelectorAll('.client-modal-item');
+            items.forEach(item => {
+                let name = item.querySelector('.client-name').innerText.toLowerCase();
+                let cui = item.querySelector('.client-cui').innerText.toLowerCase();
+                item.style.display = (name.includes(input) || cui.includes(input)) ? "flex" : "none";
+            });
+        }
+
+        // --- TARIFE ȘI CATALOG ---
+        function updateTariffPrice() {
+            const currencyDropdown = document.getElementById('invoiceCurrency');
+            if (!currencyDropdown) return;
+            const input = document.querySelector(`#tariffsContainer input[data-currency='${currencyDropdown.value}']`);
+            document.getElementById('tariffPrice').value = input ? input.value : 0;
+        }
+
+         function openCatalogModal() {
+            const invoiceCurrency = (document.getElementById('Input_Currency') || document.getElementById('invoiceCurrency')).value || 'RON';
+            const items = document.querySelectorAll('.catalog-item');
+            items.forEach(item => {
+                const itemCurrency = item.getAttribute('data-currency');
+                if (invoiceCurrency === 'RON') {
+                    item.style.display = (itemCurrency === 'RON') ? 'flex' : 'none';
+                } else {
+                    item.style.display = (itemCurrency === invoiceCurrency || itemCurrency === 'RON') ? 'flex' : 'none';
+                }
+            });
+            document.getElementById('catalogModal').classList.remove('hidden');
+        }
+        function closeCatalogModal() { document.getElementById('catalogModal').classList.add('hidden'); }
+
+        function selectCatalogItem(name, price, currency, isTax) {
+            const invoiceCurrency = (document.getElementById('Input_Currency') || document.getElementById('invoiceCurrency')).value || 'RON';
+            const exchangeRate = parseFloat(document.getElementById('Input_ExchangeRate').value) || 1;
+            let finalPrice = price;
+            if (invoiceCurrency !== 'RON' && currency === 'RON') { finalPrice = price / exchangeRate; }
+
+            addRow({
+                ItemType: 'Service',
+                Description: name,
+                Quantity: 1,
+                UnitPrice: finalPrice,
+                VatPercentage: isTax ? 0 : 21
+            });
+            closeCatalogModal();
+        }
+
+        function updateInvoiceNumber() {
+            const select = document.getElementById('seriesSelect');
+            if (select.options.length > 0 && select.selectedIndex >= 0) {
+                const option = select.options[select.selectedIndex];
+                document.getElementById('invoiceNumberDisplay').value = option.getAttribute('data-nextnumber') || '';
+            }
+        }
+
+        // Blocare TVA la 0%
+        function handleVatLock() {
+            const lockVat = document.getElementById('chkExempt').checked || document.getElementById('chkReverse').checked;
+            document.querySelectorAll('.vat-select').forEach(select => {
+                if (lockVat) {
+                    select.value = "0";
+                    select.style.pointerEvents = "none";
+                    select.style.opacity = "0.6";
+                } else {
+                    select.style.pointerEvents = "auto";
+                    select.style.opacity = "1";
+                }
+            });
+            attachCalculators();
+        }
+
+        // --- GESTIUNE RÂNDURI ---
+         function toggleRowType(selectElem, idx, e = null) {
+             const isRoute = selectElem.value === 'Route';
+             document.getElementById(`route-fields-${idx}`).classList.toggle('hidden', !isRoute);
+             document.getElementById(`service-fields-${idx}`).classList.toggle('hidden', isRoute);
+
+             // Modificăm UM afișat și cel ascuns
+             const uomDisplay = selectElem.closest('tr').querySelector('.uom-display');
+             const uomInput = selectElem.closest('tr').querySelector('.uom-input');
+             if(uomDisplay && uomInput) {
+                 const newVal = isRoute ? 'km' : 'valoric';
+                 uomInput.value = newVal;
+                 // Păstrăm input-ul ascuns în interior când schimbăm textul vizual
+                 uomDisplay.innerHTML = newVal + `<input type="hidden" name="Input.Items[${idx}].UnitOfMeasure" class="uom-input" value="${newVal}" />`;
+             }
+
+             // BLOCARE / DEBLOCARE Cantitate și Preț
+             const row = selectElem.closest('tr');
+             const qtyInput = row.querySelector('.qty-input');
+             const priceInput = row.querySelector('.price-input');
+
+             if (isRoute) {
+                  qtyInput.readOnly = true;
+                  priceInput.readOnly = true;
+                  qtyInput.classList.add('bg-gray-100', 'cursor-not-allowed', 'text-gray-500');
+                  priceInput.classList.add('bg-gray-100', 'cursor-not-allowed', 'text-gray-500');
+             } else {
+                  qtyInput.readOnly = false;
+                  priceInput.readOnly = false;
+                  qtyInput.classList.remove('bg-gray-100', 'cursor-not-allowed', 'text-gray-500');
+                  priceInput.classList.remove('bg-gray-100', 'cursor-not-allowed', 'text-gray-500');
+             }
+
+             if(e && e.type === 'change') {
+                document.getElementById(`start-${idx}`).value = "";
+                document.getElementById(`end-${idx}`).value = "";
+                document.querySelector(`input[name="Input.Items[${idx}].Description"]`).value = "";
+             }
+         }
+
+         function addRow(prefillData = null) {
+              const tbody = document.getElementById('itemsBody');
+
+              const typeVal = prefillData ? prefillData.ItemType : 'Service';
+
+              let startVal = ''; let endVal = ''; let descVal = prefillData && prefillData.Description ? prefillData.Description : '';
+              if (prefillData && typeVal === 'Route') {
+                  const match = descVal.match(/^Transport:\s*(.+?)\s*-\s*(.+)$/);
+                  if(match) { startVal = match[1]; endVal = match[2]; } else { startVal = descVal; }
+                  descVal = '';
+              }
+
+              const qtyVal = prefillData ? prefillData.Quantity : 1;
+              const priceVal = prefillData ? prefillData.UnitPrice.toFixed(2) : "0.00";
+              const vatVal = prefillData ? prefillData.VatPercentage : 21;
+              const uomVal = prefillData && prefillData.UnitOfMeasure ? prefillData.UnitOfMeasure : (typeVal === 'Route' ? 'km' : 'valoric');
+
+              // Definim atributele și clasele de blocare dacă tipul este Route
+              const isRoute = typeVal === 'Route';
+              const readOnlyAttr = isRoute ? 'readonly' : '';
+              const lockClasses = isRoute ? 'bg-gray-100 cursor-not-allowed text-gray-500' : '';
+
+              const newRow = `
+                  <tr class="item-row hover:bg-gray-50 transition-colors" data-index="${rowIdx}">
+                      <td class="py-3 px-3 align-top">
+                          <input type="hidden" name="Input.Items.Index" value="${rowIdx}" />
+                          <select name="Input.Items[${rowIdx}].ItemType" onchange="toggleRowType(this, ${rowIdx}, event)" class="w-full px-2 py-2 text-sm rounded-lg border outline-none font-bold focus:ring-2 focus:ring-[#ce31ed]" style="border-color: #e8bef0;">
+                              <option value="Route" ${typeVal === 'Route' ? 'selected' : ''}>Rută 🚚</option>
+                              <option value="Service" ${typeVal === 'Service' ? 'selected' : ''}>Serviciu 🛠️</option>
+                          </select>
+                      </td>
+                      <td class="py-3 px-3 align-top">
+                          <div id="route-fields-${rowIdx}" class="flex flex-col gap-2 ${typeVal === 'Route' ? '' : 'hidden'}">
+                              <div class="flex gap-2">
+                                  <input name="Input.Items[${rowIdx}].RouteStart" id="start-${rowIdx}" value="${startVal}" placeholder="Plecare" class="w-1/2 px-3 py-2 text-sm rounded-lg border outline-none focus:ring-2 focus:ring-[#ce31ed]" style="border-color: #e8bef0;" />
+                                  <input name="Input.Items[${rowIdx}].RouteEnd" id="end-${rowIdx}" value="${endVal}" placeholder="Destinație" class="w-1/2 px-3 py-2 text-sm rounded-lg border outline-none focus:ring-2 focus:ring-[#ce31ed]" style="border-color: #e8bef0;" />
+                              </div>
+                              <button type="button" onclick="calculateDistance(this, ${rowIdx})" class="text-left text-[11px] font-bold flex items-center gap-1 transition-colors hover:opacity-80 w-max" style="color: #ce31ed;">
+                                  📍 Calc. Rută
+                              </button>
+                          </div>
+                          <div id="service-fields-${rowIdx}" class="flex flex-col gap-2 ${typeVal === 'Service' ? '' : 'hidden'}">
+                              <input name="Input.Items[${rowIdx}].Description" value="${descVal}" placeholder="Descriere" class="w-full px-3 py-2 text-sm rounded-lg border outline-none focus:ring-2 focus:ring-[#ce31ed]" style="border-color: #e8bef0;" />
+                          </div>
+                      </td>
+                      <td class="py-3 px-2 text-center align-top pt-5 font-bold text-gray-400 text-[11px] uppercase uom-display">
+                          ${uomVal}
+                          <input type="hidden" name="Input.Items[${rowIdx}].UnitOfMeasure" class="uom-input" value="${uomVal}" />
+                      </td>
+                      <td class="py-3 px-2 align-top">
+                          <input name="Input.Items[${rowIdx}].Quantity" id="qty-${rowIdx}" type="number" step="0.01" value="${qtyVal}" required class="qty-input w-full px-2 py-2 text-sm rounded-lg border outline-none text-center focus:ring-2 focus:ring-[#ce31ed] ${lockClasses}" style="border-color: #e8bef0;" ${readOnlyAttr} />
+                      </td>
+                      <td class="py-3 px-2 align-top">
+                          <input name="Input.Items[${rowIdx}].UnitPrice" id="price-${rowIdx}" type="number" step="0.01" value="${priceVal}" required class="price-input w-full px-2 py-2 text-sm rounded-lg border outline-none text-right focus:ring-2 focus:ring-[#ce31ed] ${lockClasses}" style="border-color: #e8bef0;" ${readOnlyAttr} />
+                      </td>
+                      <td class="py-3 px-2 align-top">
+                          <select name="Input.Items[${rowIdx}].VatPercentage" class="vat-select w-full min-w-[75px] pl-2 pr-6 py-2 text-sm rounded-lg border outline-none bg-white focus:ring-2 focus:ring-[#ce31ed]" style="border-color: #e8bef0;">
+                              <option value="21" ${vatVal === 21 ? 'selected' : ''}>21%</option>
+                              <option value="11" ${vatVal === 11 ? 'selected' : ''}>11%</option>
+                              <option value="0"  ${vatVal === 0 ? 'selected' : ''}>0%</option>
+                          </select>
+                      </td>
+                      <td class="py-3 px-4 text-right font-bold text-gray-800 align-top row-total pt-4 text-base">
+                         ${(qtyVal * priceVal).toFixed(2)}
+                      </td>
+                      <td class="py-3 px-2 text-center align-top pt-4">
+                          <button type="button" onclick="removeRow(this)" class="text-red-400 hover:text-red-600 transition-transform hover:scale-110 text-lg" title="Șterge rândul">🗑️</button>
+                      </td>
+                  </tr>`;
+              tbody.insertAdjacentHTML('beforeend', newRow);
+              rowIdx++;
+              handleVatLock();
+          }
+
+        function removeRow(btn) {
+             const tbody = document.getElementById('itemsBody');
+             if (tbody.children.length <= 1) {
+                 if (typeof showVeloAlert !== 'undefined') showVeloAlert('Acțiune Blocată', 'Factura trebuie să conțină cel puțin un articol!', 'warning');
+                 else alert("Factura trebuie să conțină cel puțin un articol!");
+                 return;
+             }
+             if (typeof Swal !== 'undefined') {
+                 Swal.fire({
+                    title: 'Ștergi articolul?', text: "Ești sigur că vrei să ștergi acest rând?", icon: 'question',
+                    showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#9ca3af', confirmButtonText: 'Da, șterge-l!',
+                    customClass: { popup: 'rounded-2xl border-2 border-[#e8bef0]' }
+                }).then((result) => {
+                    if (result.isConfirmed) { btn.closest('tr').remove(); attachCalculators(); }
+                });
+             } else {
+                 btn.closest('tr').remove(); attachCalculators();
+             }
+        }
+
+        async function calculateDistance(btn, idx) {
+             const startStr = document.getElementById(`start-${idx}`).value;
+             const endStr = document.getElementById(`end-${idx}`).value;
+             if(!startStr || !endStr) {
+                 if (typeof showVeloAlert !== 'undefined') showVeloAlert('Date Lipsă', 'Te rog să introduci atât locația de plecare, cât și destinația!', 'warning');
+                 else alert('Introdu și Start și End!');
+                 return;
+             }
+
+             const originalText = btn.innerHTML;
+             btn.innerHTML = '⏳ Se calculează...';
+             btn.disabled = true;
+
+             try {
+                 const url = window.location.pathname + '?handler=CalculateDistance&start=' + encodeURIComponent(startStr) + '&end=' + encodeURIComponent(endStr);
+                 const response = await fetch(url);
+                 if(!response.ok) throw new Error(`Eroare HTTP! Status: ${response.status}`);
+
+                 const data = await response.json();
+                 const kilometri = data.distanceKm || data.DistanceKm;
+
+                 if (kilometri !== undefined) {
+                     const qtyInput = document.getElementById(`qty-${idx}`);
+                     qtyInput.value = kilometri;
+
+                     const tariffPrice = parseFloat(document.getElementById('tariffPrice').value) || 0;
+                     if (tariffPrice > 0) {
+                         const priceInput = document.getElementById(`price-${idx}`);
+                         priceInput.value = tariffPrice.toFixed(2);
+                     }
+                     qtyInput.dispatchEvent(new Event('input'));
+
+                     btn.innerHTML = '✅ OK!';
+                     btn.style.color = '#10B981';
+                 }
+                 setTimeout(() => { btn.innerHTML = originalText; btn.style.color = '#ce31ed'; btn.disabled = false; }, 3000);
+             } catch(e) {
+                 if (typeof showVeloAlert !== 'undefined') showVeloAlert("Eroare de Comunicare", e.message, "error");
+                 else alert("Eroare comunicare: " + e.message);
+                 btn.innerHTML = originalText;
+                 btn.disabled = false;
+             }
+        }
+
+        function calculateTotals() {
+            let grandNetTotal = 0;
+            let grandVatTotal = 0;
+
+            document.querySelectorAll('.item-row').forEach(row => {
+                const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+                const price = parseFloat(row.querySelector('.price-input').value) || 0;
+                const vatRate = parseFloat(row.querySelector('.vat-select').value) || 0;
+
+                const netRow = qty * price;
+                const vatRow = netRow * (vatRate / 100);
+
+                row.querySelector('.row-total').innerText = netRow.toFixed(2);
+
+                grandNetTotal += netRow;
+                grandVatTotal += vatRow;
+            });
+
+            const grandTotal = grandNetTotal + grandVatTotal;
+
+            document.getElementById('grandNet').innerText = grandNetTotal.toFixed(2);
+            document.getElementById('grandVat').innerText = grandVatTotal.toFixed(2);
+            document.getElementById('grandTotal').innerText = grandTotal.toFixed(2);
+
+            // --- Logica pentru afișarea în RON ---
+            const currencyElem = document.getElementById('invoiceCurrency') || document.getElementById('Input_Currency');
+            const currency = currencyElem ? currencyElem.value : 'RON';
+
+            const exchangeRateElem = document.getElementById('Input_ExchangeRate');
+            const exchangeRate = exchangeRateElem ? (parseFloat(exchangeRateElem.value) || 1) : 1;
+
+            const ronContainer = document.getElementById('grandTotalRon');
+            if (ronContainer) {
+                if (currency !== 'RON' && exchangeRate > 0) {
+                    const totalRon = grandTotal * exchangeRate;
+                    ronContainer.innerText = `(~ ${totalRon.toFixed(2)} RON)`;
+                    ronContainer.classList.remove('hidden');
+                } else {
+                    // Ascundem textul dacă factura e deja în RON
+                    ronContainer.classList.add('hidden');
+                }
+            }
+        }
+
+        function attachCalculators() {
+            document.querySelectorAll('.item-row').forEach(row => {
+                const qtyInput = row.querySelector('.qty-input');
+                const priceInput = row.querySelector('.price-input');
+                const vatSelect = row.querySelector('.vat-select');
+
+                qtyInput.removeEventListener('input', calculateTotals);
+                priceInput.removeEventListener('input', calculateTotals);
+                vatSelect.removeEventListener('change', calculateTotals);
+
+                qtyInput.addEventListener('input', calculateTotals);
+                priceInput.addEventListener('input', calculateTotals);
+                vatSelect.addEventListener('change', calculateTotals);
+            });
+
+            // Adăugăm ascultători și pentru schimbarea cursului/valutei ca să se actualizeze "live"
+            const exchangeRateInput = document.getElementById('Input_ExchangeRate');
+            const currencySelect = document.getElementById('invoiceCurrency') || document.getElementById('Input_Currency');
+
+            if (exchangeRateInput) {
+                exchangeRateInput.removeEventListener('input', calculateTotals);
+                exchangeRateInput.addEventListener('input', calculateTotals);
+            }
+            if (currencySelect) {
+                currencySelect.removeEventListener('change', calculateTotals);
+                currencySelect.addEventListener('change', calculateTotals);
+            }
+
+            calculateTotals();
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            updateInvoiceNumber();
+            if (initialInvoiceItems && initialInvoiceItems.length > 0) {
+                initialInvoiceItems.forEach(item => addRow(item));
+            } else {
+                addRow({ ItemType: 'Route' });
+            }
+        });
+    </script>
+}

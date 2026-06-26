@@ -1,0 +1,102 @@
+﻿@page "{id:int}"
+@model TransportApp.Web.Pages.Clients.EditModel
+@{
+    ViewData["Title"] = "Editează Client";
+}
+
+<div class="max-w-4xl mx-auto mt-12 mb-20">
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h2 class="text-3xl font-extrabold tracking-tight" style="color: #6f1880;">Editează Client</h2>
+            <p class="text-gray-500 mt-1">Actualizează informațiile de facturare și contact.</p>
+        </div>
+        <a asp-page="./Index" class="text-gray-500 hover:text-gray-800 font-bold transition-colors">
+            &larr; Înapoi la Clienți
+        </a>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-xl border overflow-hidden" style="border-color: #e8bef0;">
+        <form method="post" class="p-8">
+            <input type="hidden" asp-for="Input.Id" />
+            <input type="hidden" asp-for="Input.IsActive" />
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="mb-6 p-4 rounded-xl text-red-800 bg-red-50 border border-red-200">
+                    <span class="font-bold">Eroare:</span> @Model.ErrorMessage
+                </div>
+            }
+
+            <h5 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Detalii Principale</h5>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div>
+                    <label asp-for="Input.Name" class="block text-sm font-bold mb-2" style="color: #6f1880;">Nume Client *</label>
+                    <input asp-for="Input.Name" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="focus-ring-color: #ce31ed; focus-border-color: #ce31ed;" />
+                    <span asp-validation-for="Input.Name" class="text-red-500 text-xs font-bold mt-1"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Input.CUI" class="block text-sm font-bold mb-2" style="color: #6f1880;">Cod Fiscal (CUI) *</label>
+                    <input asp-for="Input.CUI" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="focus-ring-color: #ce31ed; focus-border-color: #ce31ed;" />
+                    <span asp-validation-for="Input.CUI" class="text-red-500 text-xs font-bold mt-1"></span>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label asp-for="Input.Address" class="block text-sm font-bold mb-2" style="color: #6f1880;">Adresă Completă *</label>
+                    <input asp-for="Input.Address" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="focus-ring-color: #ce31ed; focus-border-color: #ce31ed;" />
+                    <span asp-validation-for="Input.Address" class="text-red-500 text-xs font-bold mt-1"></span>
+                </div>
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-gray-100">
+                <h5 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Detalii Opționale de Facturare</h5>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label asp-for="Input.TradeRegisterNumber" class="block text-sm font-bold mb-2" style="color: #6f1880;">Registrul Comerțului (Reg. Com.)</label>
+                        <input asp-for="Input.TradeRegisterNumber" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="focus-ring-color: #ce31ed;" />
+                    </div>
+
+                    <div>
+                        <label asp-for="Input.Email" class="block text-sm font-bold mb-2" style="color: #6f1880;">Email Contact</label>
+                        <input asp-for="Input.Email" type="email" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="focus-ring-color: #ce31ed;" />
+                        <span asp-validation-for="Input.Email" class="text-red-500 text-xs font-bold mt-1 block"></span>
+
+                    </div>
+
+                    <div>
+                        <label asp-for="Input.BankAccount" class="block text-sm font-bold mb-2" style="color: #6f1880;">Cont Bancar (IBAN)</label>
+                        <input asp-for="Input.BankAccount" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="focus-ring-color: #ce31ed;" />
+                        <span asp-validation-for="Input.BankAccount" class="text-red-500 text-xs font-bold mt-1 block"></span>
+
+                    </div>
+
+                    <div>
+                        <label asp-for="Input.BankName" class="block text-sm font-bold mb-2" style="color: #6f1880;">Nume Bancă</label>
+                        <input asp-for="Input.BankName" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="focus-ring-color: #ce31ed;" />
+                    </div>
+
+                    <div>
+                        <label asp-for="Input.PhoneNumber" class="block text-sm font-bold mb-2" style="color: #6f1880;">Număr de Telefon</label>
+                        <input asp-for="Input.PhoneNumber" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 outline-none transition-all bg-gray-50 focus:bg-white font-medium text-gray-800" style="focus-ring-color: #ce31ed;" />
+                        <span asp-validation-for="Input.PhoneNumber" class="text-red-500 text-xs font-bold mt-1 block"></span>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end mt-10 pt-6 border-t border-gray-100 gap-4">
+                <a asp-page="./Index" class="px-6 py-3 rounded-xl border border-gray-300 text-gray-600 font-bold hover:bg-gray-50 transition-colors">
+                    Anulează
+                </a>
+                <button type="submit" class="text-white font-bold py-3 px-8 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 transform hover:-translate-y-0.5 border-none" style="background-color: #ce31ed;">
+                    Salvează Modificările
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

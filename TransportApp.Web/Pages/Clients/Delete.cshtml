@@ -1,0 +1,59 @@
+﻿@page "{id:int}"
+@model TransportApp.Web.Pages.Clients.DeleteModel
+@{
+    ViewData["Title"] = "Șterge Client";
+}
+
+<div class="max-w-xl mx-auto mt-16 bg-white rounded-2xl shadow-xl overflow-hidden border" style="border-color: #e8bef0;">
+
+    <div class="p-6 text-white" style="background-color: #6f1880;">
+        <h2 class="text-2xl font-bold">Șterge Client</h2>
+    </div>
+
+    <div class="p-8">
+        @if (!Model.ShowDeactivateWarning)
+        {
+            <h3 class="text-lg font-medium text-gray-800 mb-6">
+                Ești sigur că vrei să ștergi <span class="font-bold" style="color: #ce31ed;">@Model.ClientName</span>?
+            </h3>
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="mb-6 p-4 rounded-xl text-red-800 bg-red-50 border border-red-200 text-sm font-medium">
+                    @Model.ErrorMessage
+                </div>
+            }
+
+            <form method="post" class="flex justify-end gap-4 mt-8">
+                <input type="hidden" asp-for="ClientId" />
+                <input type="hidden" asp-for="ClientName" />
+
+                <a asp-page="./Index" class="px-6 py-2.5 rounded-xl border border-gray-300 text-gray-600 font-bold hover:bg-gray-50 transition-colors">
+                    Anulează
+                </a>
+                <button type="submit" class="px-6 py-2.5 rounded-xl text-white font-bold shadow-md hover:shadow-lg transition-transform transform hover:-translate-y-0.5 bg-red-600 hover:bg-red-700 border-none">
+                    Da, Șterge Definitiv
+                </button>
+            </form>
+        }
+        else
+        {
+            <div class="p-5 rounded-xl mb-6 border-l-4" style="background-color: #fff0f5; border-left-color: #ce31ed;">
+                <h3 class="text-lg font-bold mb-2" style="color: #6f1880;">⚠ Acțiune Blocată</h3>
+                <p class="text-gray-700 font-medium text-sm">@Model.ErrorMessage</p>
+            </div>
+
+            <form method="post" asp-page-handler="Deactivate" class="flex justify-end gap-4 mt-8">
+                <input type="hidden" asp-for="ClientId" />
+
+                <a asp-page="./Index" class="px-6 py-2.5 rounded-xl border border-gray-300 text-gray-600 font-bold hover:bg-gray-50 transition-colors">
+                    Înapoi
+                </a>
+
+                <button type="submit" class="px-6 py-2.5 rounded-xl text-white font-bold shadow-md hover:shadow-lg transition-transform transform hover:-translate-y-0.5 border-none" style="background-color: #ce31ed;">
+                    Marchează ca Inactiv
+                </button>
+            </form>
+        }
+    </div>
+</div>

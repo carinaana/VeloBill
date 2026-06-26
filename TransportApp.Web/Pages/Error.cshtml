@@ -1,0 +1,38 @@
+﻿@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Eroare";
+}
+
+<div class="max-w-3xl mx-auto mt-20 text-center mb-20">
+    <div class="bg-white rounded-3xl shadow-xl border-t-4 overflow-hidden p-10" style="border-color: #ef4444;">
+        <div class="text-6xl mb-6">⚠️</div>
+        <h1 class="text-4xl font-extrabold tracking-tight mb-4 text-gray-800">Oops! Ceva nu a funcționat.</h1>
+        <h2 class="text-xl text-gray-500 font-medium mb-8">A apărut o eroare la procesarea cererii tale.</h2>
+
+        @if (Model.ShowRequestId)
+        {
+            <div class="bg-gray-50 rounded-xl p-4 mb-8 border border-gray-100 inline-block">
+                <p class="text-sm text-gray-500 font-bold uppercase tracking-wider mb-1">ID Cerere (Request ID)</p>
+                <code class="text-lg font-mono text-gray-800 bg-gray-200 px-3 py-1 rounded-lg">@Model.RequestId</code>
+            </div>
+        }
+
+        <div class="text-left bg-purple-50 p-6 rounded-2xl border" style="border-color: #e8bef0;">
+            <h3 class="font-bold text-lg mb-2" style="color: #6f1880;">Modul Development</h3>
+            <p class="text-sm text-gray-600 mb-3">
+                Trecerea la mediul de <strong>Development</strong> va afișa informații detaliate despre eroarea care a apărut.
+            </p>
+            <p class="text-sm text-gray-600 font-medium">
+                <span class="text-red-500 font-bold">Atenție:</span> Mediul de Development <strong>nu ar trebui să fie activat pentru aplicațiile aflate în producție</strong>, deoarece poate expune informații sensibile utilizatorilor finali.
+                Pentru depanare locală, activează mediul de <strong>Development</strong> setând variabila de mediu <strong>ASPNETCORE_ENVIRONMENT</strong> la <strong>Development</strong> și repornește aplicația.
+            </p>
+        </div>
+
+        <div class="mt-10">
+            <a href="/" class="inline-block px-8 py-3 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 border-none" style="background-color: #ce31ed;">
+                &larr; Înapoi la Pagina Principală
+            </a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,48 @@
+﻿@page
+@model TransportApp.Web.Pages.Invoices.CreateSelectionModel
+@{
+    ViewData["Title"] = "Factură Nouă";
+}
+
+<div class="max-w-4xl mx-auto mt-16 text-center">
+    <h2 class="text-4xl font-extrabold tracking-tight mb-4" style="color: #6f1880;">Creează Factură Nouă</h2>
+    <p class="text-gray-500 mb-12 text-lg">Selectează tipul de valută pentru acest document de transport.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+        <a asp-page="./Create" asp-route-type="domestic"
+           class="group relative bg-white rounded-3xl p-10 border-2 shadow-sm hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 flex flex-col items-center justify-center text-center cursor-pointer overflow-hidden"
+           style="border-color: #e8bef0;">
+            <div class="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-300" style="background-color: #ce31ed;"></div>
+
+            <div class="w-20 h-20 rounded-full flex items-center justify-center mb-6 text-3xl font-bold shadow-inner" style="background-color: #fff0f5; color: #ce31ed;">
+                RON
+            </div>
+
+            <h3 class="text-2xl font-bold mb-3" style="color: #6f1880;">Factură Internă</h3>
+            <p class="text-gray-500 font-medium">Factură standard în Lei (RON) pentru transport intern și servicii.</p>
+
+            <div class="mt-8 px-6 py-2 rounded-full text-sm font-bold transition-colors border" style="color: #ce31ed; border-color: #ce31ed;">
+                Selectează &rarr;
+            </div>
+        </a>
+
+        <a asp-page="./Create" asp-route-type="international"
+           class="group relative bg-white rounded-3xl p-10 border-2 shadow-sm hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 flex flex-col items-center justify-center text-center cursor-pointer overflow-hidden"
+           style="border-color: #e8bef0;">
+            <div class="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-300" style="background-color: #6f1880;"></div>
+
+            <div class="w-20 h-20 rounded-full flex items-center justify-center mb-6 text-3xl font-bold shadow-inner" style="background-color: #f3e8f5; color: #6f1880;">
+                EUR/USD
+            </div>
+
+            <h3 class="text-2xl font-bold mb-3" style="color: #6f1880;">Factură Internațională</h3>
+            <p class="text-gray-500 font-medium">Factură în valută străină (EUR, USD etc.) cu câmpuri automate pentru cursul valutar.</p>
+
+            <div class="mt-8 px-6 py-2 rounded-full text-sm font-bold transition-colors border" style="color: #6f1880; border-color: #6f1880;">
+                Selectează &rarr;
+            </div>
+        </a>
+
+    </div>
+</div>
